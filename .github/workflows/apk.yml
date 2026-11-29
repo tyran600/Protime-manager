@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'index.html'
+      - '*.html'
       - 'icon-192.png'
       - '.github/workflows/apk.yml'
 
@@ -332,8 +332,21 @@ jobs:
           }
           EOF_PTM
           mkdir -p android/app/src/main/assets android/app/src/main/res/mipmap-xxxhdpi
-          cp index.html android/app/src/main/assets/index.html
-          cp icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          echo "Fichiers du dépôt :"; ls -la
+          # la page de l'appli : index.html, sinon le premier fichier .html trouvé
+          PAGE=index.html
+          if [ ! -f "$PAGE" ]; then PAGE=$(ls *.html 2>/dev/null | head -n 1); fi
+          if [ -z "$PAGE" ] || [ ! -f "$PAGE" ]; then echo "::error::Aucun fichier index.html dans le dépôt : envoie index.html à la racine."; exit 1; fi
+          echo "Page utilisée : $PAGE"
+          cp "$PAGE" android/app/src/main/assets/index.html
+          # l'icône : icon-192.png, sinon icon-512.png, sinon icône Android par défaut
+          ICON=$(ls icon-192.png icon-512.png 2>/dev/null | head -n 1)
+          if [ -n "$ICON" ]; then
+            cp "$ICON" android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          else
+            echo "::warning::Pas d'icône trouvée : icône Android par défaut."
+            sed -i 's#@mipmap/ic_launcher#@android:drawable/sym_def_app_icon#' android/app/src/main/AndroidManifest.xml
+          fi
 
       - name: Compiler l'APK
         working-directory: android
@@ -346,4 +359,3 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk ProTimeManager.apk
           gh release delete apk --yes --cleanup-tag || true
           gh release create apk ProTimeManager.apk --title "ProTimeManager APK" --notes "APK avec badge NFC, construite le $(date '+%d/%m/%Y %H:%M') (UTC)."
-          
