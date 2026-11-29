@@ -145,8 +145,8 @@ textarea{min-height:76px}
 .cf input,.cf textarea{padding:8px 10px;border-radius:10px;min-height:40px}
 .cf textarea{min-height:52px}
 .cfi{min-width:0}.cfi.wide{margin-bottom:8px}
-.cfg{display:grid;grid-template-columns:1fr 1fr;gap:8px 8px;margin-bottom:8px}
-.cfr{display:flex;gap:6px}.cfr input{min-width:0;flex:1}.cfr .b{flex:0 0 44px;width:44px;padding:0;min-height:40px}
+.cfg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:8px}.cfg input{padding:7px 8px;font-size:15px;min-height:38px}.cfg input[type=time]{padding:7px 4px}
+.cfr{display:flex;gap:6px}.cfr input{min-width:0;flex:1}.cfr{gap:4px}.cfr .b{flex:0 0 34px;width:34px;padding:0;min-height:38px;font-size:15px}
 .cfscan{display:grid;grid-template-columns:1.3fr 48px 1.7fr;gap:6px;margin-bottom:8px;align-items:stretch}
 .cfscan .b{min-height:42px;padding:6px 8px;font-size:14px}.cfscan .seg{gap:6px}.cfscan .sg span{padding:10px 4px;font-size:13px}
 .cfck{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.cfck .sg span{padding:9px 4px;font-size:12.5px}
@@ -455,11 +455,12 @@ function editConst(id,auto){const c=id?D.constantes.find(x=>x.id===id):null,f=c?
   <div class="cfi wide"><label>📅 Date et heure</label><input type="datetime-local" id="cdt" value="${toInput(n.toISOString())}"></div>
   ${scanBox}
   <div class="cfg">
-    ${inp('taD','🩺 TA droit','t','125/80')}${inp('taG','🩺 TA gauche','t','130/85')}
-    ${inp('fc','❤️ Pouls bpm','n','')}${inp('spo2','🫁 SpO2 %','n','')}
-    <div class="cfi"><label>🌬️ FR /min</label><div class="cfr"><input data-f="fr" type="number" inputmode="numeric" value="${esc(f.fr)}" placeholder=""><button class="b sec" type="button" data-frc aria-label="Compter">⏱️</button></div></div>
-    ${inp('temp','🌡️ Temp. °C','n','')}
-    <div class="cfi"><label>🩸 Glycémie · heure</label><div class="cfr"><input data-f="gly" placeholder="1,05" value="${esc(f.gly)}"><input data-f="glyH" type="time" style="flex:0 0 92px;padding:8px 4px" value="${esc(f.glyH||(c?'':hm(new Date())))}"></div></div>
+    ${inp('taD','🩺 TA D','t','125/80')}${inp('taG','🩺 TA G','t','130/85')}${inp('fc','❤️ Pouls','n','bpm')}
+    ${inp('spo2','🫁 SpO2','n','%')}
+    <div class="cfi"><label>🌬️ FR</label><div class="cfr"><input data-f="fr" type="number" inputmode="numeric" value="${esc(f.fr)}" placeholder="/min"><button class="b sec" type="button" data-frc aria-label="Compter">⏱️</button></div></div>
+    ${inp('temp','🌡️ Temp.','n','°C')}
+    ${inp('gly','🩸 Glycémie','t','1,05')}
+    <div class="cfi"><label>🕐 Heure gly.</label><input data-f="glyH" type="time" value="${esc(f.glyH||(c?'':hm(new Date())))}"></div>
     ${inp('ace','🧪 Acétone','t','')}
   </div>
   <div id="frbox"></div>
