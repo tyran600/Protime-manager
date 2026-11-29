@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4fd8">
+<title>ProTimeManager</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233f7bff'/%3E%3Cstop offset='1' stop-color='%231638b8'/%3E%3C/linearGradient%3E%3CradialGradient id='face' cx='0.5' cy='0.35' r='0.7'%3E%3Cstop offset='0' stop-color='%235a8dff'/%3E%3Cstop offset='1' stop-color='%232a55d6'/%3E%3C/radialGradient%3E%3ClinearGradient id='cross' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23e3ebff'/%3E%3C/linearGradient%3E%3Cfilter id='sh' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeDropShadow dx='0' dy='6' stdDeviation='8' flood-color='%230b1f6b' flood-opacity='0.35'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Cellipse cx='256' cy='70' rx='190' ry='60' fill='%23ffffff' opacity='0.08'/%3E%3Ccircle cx='256' cy='226' r='158' fill='url(%23face)' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='4' filter='url(%23sh)'/%3E%3Cg fill='%23ffffff' opacity='0.85'%3E%3Ccircle cx='256' cy='80' r='6'/%3E%3Ccircle cx='256' cy='372' r='6'/%3E%3Ccircle cx='110' cy='226' r='6'/%3E%3Ccircle cx='402' cy='226' r='6'/%3E%3C/g%3E%3Cpath filter='url(%23sh)' fill='url(%23cross)' d='M222 120 h68 a20 20 0 0 1 20 20 v52 h52 a20 20 0 0 1 20 20 v68 a20 20 0 0 1 -20 20 h-52 v52 a20 20 0 0 1 -20 20 h-68 a20 20 0 0 1 -20 -20 v-52 h-52 a20 20 0 0 1 -20 -20 v-68 a20 20 0 0 1 20 -20 h52 v-52 a20 20 0 0 1 20 -20 z'/%3E%3Cg stroke='%231b3fc4' stroke-linecap='round' fill='none'%3E%3Cline x1='256' y1='246' x2='256' y2='172' stroke-width='12'/%3E%3Cline x1='256' y1='246' x2='306' y2='262' stroke-width='12'/%3E%3C/g%3E%3Ccircle cx='256' cy='246' r='11' fill='%231b3fc4'/%3E%3Ctext x='256' y='448' text-anchor='middle' font-family='Segoe UI, Roboto, Arial, sans-serif' font-size='68' font-weight='700' fill='%23ffffff' letter-spacing='1'%3EProTime%3C/text%3E%3Crect x='176' y='466' width='160' height='5' rx='2.5' fill='%23ffffff' opacity='0.7'/%3E%3C/svg%3E">
+<style>
+:root{--p:#1f4fd8;--p2:#3b6cf0;--bg:#f3f5fb;--card:#fff;--tx:#172033;--mu:#6b7488;--bd:#e2e6f0;--ok:#16a34a;--warn:#f59e0b;--bad:#dc2626;--sh:0 2px 10px rgba(20,40,100,.08)}
+body.dark{--bg:#0f1420;--card:#1a2130;--tx:#e8ecf5;--mu:#94a0b8;--bd:#2b3447;--sh:0 2px 10px rgba(0,0,0,.35)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(135deg,var(--p),var(--p2));color:#fff}
+header img{width:34px;height:34px;border-radius:9px}
+header h1{font-size:18px;margin:0;flex:1}
+header button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:7px 10px;font-size:16px}
+main{padding:12px 12px 90px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--sh)}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.big{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
+.mu{color:var(--mu)}.sm{font-size:13px}.c{text-align:center}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.b{border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;background:var(--p);color:#fff;width:100%}
+button.b.sec{background:transparent;color:var(--p);border:1.5px solid var(--p)}
+button.b.warn{background:var(--warn)}button.b.bad{background:var(--bad)}button.b.ok{background:var(--ok)}
+button.b:disabled{opacity:.45}
+button.l{background:none;border:0;color:var(--p);font-weight:600;padding:6px;font-size:14px}
+.stack>*+*{margin-top:8px}
+.bar{height:12px;background:var(--bd);border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--ok);border-radius:8px}
+.chip{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;color:#fff}
+.list .it{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--bd)}
+.list .it:last-child{border-bottom:0}.it .g{flex:1;min-width:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:0 0 12px}
+.alert{border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.alert.w{background:#fff4dc;color:#7a4b00}.alert.r{background:#fde4e4;color:#8a1111}.alert.i{background:#e4ecff;color:#1b3a8f}
+body.dark .alert.w{background:#3d2e0d;color:#ffd58a}body.dark .alert.r{background:#421919;color:#ffb3b3}body.dark .alert.i{background:#1c2a52;color:#b9ccff}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;background:none;border:0;padding:8px 0 9px;color:var(--mu);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:21px;line-height:1}
+nav button.on{color:var(--p);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{text-align:center;font-size:12px;color:var(--mu);padding:4px 0}
+.cal .d{aspect-ratio:1;border-radius:10px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;user-select:none;-webkit-user-select:none;position:relative}
+.cal .d.o{opacity:.35}.cal .d.t{outline:2px solid var(--p)}
+.cal .d small{font-size:9px;font-weight:600}
+.cal .d .w{position:absolute;bottom:2px;width:5px;height:5px;border-radius:50%;background:var(--p)}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pal button{border:2px solid transparent;border-radius:20px;padding:6px 11px;font-size:13px;font-weight:600;color:#fff}
+.pal button.sel{border-color:var(--tx);transform:scale(1.05)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--card);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 12px;font-size:18px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:15px;font-family:inherit}
+textarea{min-height:70px}
+.ck{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;color:var(--tx)}.ck input{width:20px;height:20px}
+.pbox{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#222a3a;color:#fff;padding:11px 16px;border-radius:12px;z-index:30;max-width:90%;font-size:14px;box-shadow:var(--sh)}
+.fab{position:fixed;right:18px;bottom:82px;width:56px;height:56px;border-radius:18px;border:0;background:var(--p);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(31,79,216,.4);z-index:7}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
+</style>
+</head>
+<body>
+<header><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233f7bff'/%3E%3Cstop offset='1' stop-color='%231638b8'/%3E%3C/linearGradient%3E%3CradialGradient id='face' cx='0.5' cy='0.35' r='0.7'%3E%3Cstop offset='0' stop-color='%235a8dff'/%3E%3Cstop offset='1' stop-color='%232a55d6'/%3E%3C/radialGradient%3E%3ClinearGradient id='cross' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23e3ebff'/%3E%3C/linearGradient%3E%3Cfilter id='sh' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeDropShadow dx='0' dy='6' stdDeviation='8' flood-color='%230b1f6b' flood-opacity='0.35'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Cellipse cx='256' cy='70' rx='190' ry='60' fill='%23ffffff' opacity='0.08'/%3E%3Ccircle cx='256' cy='226' r='158' fill='url(%23face)' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='4' filter='url(%23sh)'/%3E%3Cg fill='%23ffffff' opacity='0.85'%3E%3Ccircle cx='256' cy='80' r='6'/%3E%3Ccircle cx='256' cy='372' r='6'/%3E%3Ccircle cx='110' cy='226' r='6'/%3E%3Ccircle cx='402' cy='226' r='6'/%3E%3C/g%3E%3Cpath filter='url(%23sh)' fill='url(%23cross)' d='M222 120 h68 a20 20 0 0 1 20 20 v52 h52 a20 20 0 0 1 20 20 v68 a20 20 0 0 1 -20 20 h-52 v52 a20 20 0 0 1 -20 20 h-68 a20 20 0 0 1 -20 -20 v-52 h-52 a20 20 0 0 1 -20 -20 v-68 a20 20 0 0 1 20 -20 h52 v-52 a20 20 0 0 1 20 -20 z'/%3E%3Cg stroke='%231b3fc4' stroke-linecap='round' fill='none'%3E%3Cline x1='256' y1='246' x2='256' y2='172' stroke-width='12'/%3E%3Cline x1='256' y1='246' x2='306' y2='262' stroke-width='12'/%3E%3C/g%3E%3Ccircle cx='256' cy='246' r='11' fill='%231b3fc4'/%3E%3Ctext x='256' y='448' text-anchor='middle' font-family='Segoe UI, Roboto, Arial, sans-serif' font-size='68' font-weight='700' fill='%23ffffff' letter-spacing='1'%3EProTime%3C/text%3E%3Crect x='176' y='466' width='160' height='5' rx='2.5' fill='%23ffffff' opacity='0.7'/%3E%3C/svg%3E" alt=""><h1 id="ttl">ProTimeManager</h1><button id="thm" title="Thème">🌓</button></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<script>
+"use strict";
+/* ====== Données (équivalent des tables SQLite de l'appli d'origine) ====== */
+const KEY='protimemanager_v1';
+const TYPES={Matin:'#f59e0b','Après-midi':'#ec4899',Journée:'#10b981',Nuit:'#6366f1',Repos:'#94a3b8'};
+const WEEK_TARGET=35*60; // 35h00
+let D=load();
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return Object.assign(base(),d)}catch(e){}return base()}
+function base(){return{shifts:{},sessions:[],medications:[],constantes:[],notified:{},theme:'light',badges:[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch(e){toast('Enregistrement impossible. Réessaie.');return false}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ====== Outils date/heure ====== */
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseDk=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());const w=(x.getDay()+6)%7;return addDays(x,-w)};
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const toInput=iso=>{if(!iso)return'';const d=new Date(iso);return dk(d)+'T'+hm(d)};
+const fromInput=v=>v?new Date(v).toISOString():null;
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const longDate=d=>JOURS[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()];
+function dur(min){min=Math.max(0,Math.round(min));return Math.floor(min/60)+'h'+pad(min%60)}
+function durS(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ====== Calcul du temps travaillé ====== */
+function overlap(a1,a2,b1,b2){return Math.max(0,Math.min(a2,b2)-Math.max(a1,b1))}
+// temps travaillé (ms) d'une session dans l'intervalle [from,to]
+function workedIn(s,from,to,now=Date.now()){
+  const st=+new Date(s.startTime),en=s.endTime?+new Date(s.endTime):now;
+  let w=overlap(st,en,from,to);
+  for(const p of s.pauses||[]){
+    if(p.deductionMinutes){const ps=+new Date(p.startTime);if(ps>=from&&ps<to)w-=p.deductionMinutes*60000}
+    else{const ps=+new Date(p.startTime),pe=p.endTime?+new Date(p.endTime):now;w-=overlap(ps,pe,Math.max(from,st),Math.min(to,en))}
+  }
+  return Math.max(0,w);
+}
+function totalRange(from,to){return D.sessions.reduce((a,s)=>a+workedIn(s,from,to),0)}
+function dayTotal(d){const a=new Date(d.getFullYear(),d.getMonth(),d.getDate());return totalRange(+a,+addDays(a,1))}
+function weekTotal(d){const m=monday(d);return totalRange(+m,+addDays(m,7))}
+function pauseMin(s,now=Date.now()){return (s.pauses||[]).reduce((a,p)=>a+(p.deductionMinutes?p.deductionMinutes:((p.endTime?+new Date(p.endTime):now)-+new Date(p.startTime))/60000),0)}
+const active=()=>D.sessions.filter(s=>s.isActive);
+const curPause=s=>s&&(s.pauses||[]).find(p=>!p.endTime&&!p.deductionMinutes);
+function sessionsOfDay(d){const a=+new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=+addDays(new Date(a),1);
+  return D.sessions.filter(s=>{const st=+new Date(s.startTime),en=s.endTime?+new Date(s.endTime):Date.now();return st<b&&en>a}).sort((x,y)=>new Date(x.startTime)-new Date(y.startTime))}
+
+/* ====== Actions du chrono ====== */
+function startDay(){if(active().length){toast('Une session est déjà en cours.');return}
+  D.sessions.push({id:uid(),jour:dk(new Date()),startTime:new Date().toISOString(),endTime:null,isActive:true,revision:0,pauses:[]});save();render()}
+function startPause(){const s=active()[0];if(!s||curPause(s))return;s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:null,scheduled:false});s.revision++;save();render()}
+function endPause(){const s=active()[0],p=curPause(s);if(!p)return;p.endTime=new Date().toISOString();s.revision++;save();render()}
+function deductPause(){const s=active()[0];if(!s)return;
+  openSheet(`<h3>Déduire une pause (le chrono continue)</h3><p class="mu sm">Choisis une pause de 20, 30, 45, 50 minutes ou 1 heure.</p>
+  <div class="grid2">${[20,30,45,50,60].map(m=>`<button class="b sec" data-m="${m}">${m===60?'1 heure':m+' min'}</button>`).join('')}</div>
+  <div style="margin-top:10px"><button class="b sec" data-x>Annuler</button></div>`,sh=>{
+    sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=+b.dataset.m;
+      if((Date.now()-new Date(s.startTime))/60000<pauseMin(s)+m){toast('Les pauses dépassent le temps écoulé sur ce jour. Corrige la durée ou la date de la pause.');return}
+      s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:new Date().toISOString(),scheduled:true,deductionMinutes:m});s.revision++;save();closeSheet();render();toast(m+' min déduites')});
+    sh.querySelector('[data-x]').onclick=closeSheet})}
+function endDay(){const s=active()[0];if(!s)return;const p=curPause(s);
+  const finish=()=>{if(curPause(s))curPause(s).endTime=new Date().toISOString();s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render()};
+  openSheet(`<h3>Fin de journée ?</h3><p>Total travaillé : <b>${dur(workedIn(s,0,Infinity)/60000)}</b></p>${p?'<p class="alert w">Pause en cours : elle sera terminée maintenant.</p>':''}
+  <div class="stack"><button class="b bad" data-ok>Terminer</button><button class="b sec" data-x>Conserver le chrono en cours</button></div>`,sh=>{
+    sh.querySelector('[data-ok]').onclick=finish;sh.querySelector('[data-x]').onclick=closeSheet})}
+
+/* ====== Contrôles de travail (accueil + chrono) ====== */
+function workControls(){
+  const a=active();
+  if(a.length>1)return `<div class="alert r">Plusieurs anciennes sessions sont actives. Termine ou supprime les doublons dans le planning.</div>`;
+  const s=a[0];
+  if(!s){const last=D.sessions.filter(x=>x.endTime).sort((x,y)=>new Date(y.endTime)-new Date(x.endTime))[0];
+    return `<div class="big" id="clk">00:00:00</div>${last?`<p class="c mu sm">Dernière fin de journée : ${longDate(new Date(last.endTime))} à ${hm(new Date(last.endTime))}</p>`:''}
+    <button class="b" onclick="startDay()">▶ Début de journée</button>`}
+  const p=curPause(s);
+  return `<p class="c mu sm">Début de journée : ${hm(new Date(s.startTime))}${s.jour!==dk(new Date())?' ('+longDate(new Date(s.startTime))+')':''}</p>
+  <div class="big" id="clk" style="color:${p?'var(--warn)':'var(--ok)'}">${durS(workedIn(s,0,Infinity))}</div>
+  ${p?`<p class="c"><span class="chip" style="background:var(--warn)">Pause en cours · <span id="pclk">${durS(Date.now()-new Date(p.startTime))}</span></span></p>
+    <div class="stack"><button class="b ok" onclick="endPause()">Reprendre maintenant</button><button class="b bad" onclick="endDay()">■ Fin de journée</button></div>`
+  :`<p class="c mu sm">Pauses : ${dur(pauseMin(s))}</p><div class="grid2"><button class="b warn" onclick="startPause()">⏸ Début de pause</button><button class="b sec" onclick="deductPause()">− Déduire une pause</button></div>
+    <div style="margin-top:8px"><button class="b bad" onclick="endDay()">■ Fin de journée</button></div>`}`}
+
+/* ====== Écrans ====== */
+const TABS=[['home','🏠','Accueil'],['planning','📅','Planning'],['chrono','⏱️','Chrono'],['meds','💊','Médicaments'],['const','🩺','Constantes']];
+let tab='home',calMonth=new Date(),selType='Matin',chronoDay=new Date();
+function go(t){tab=t;render();scrollTo(0,0)}
+function renderNav(){document.getElementById('nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}</button>`).join('')}
+function render(){renderNav();document.getElementById('ttl').textContent=tab==='home'?'ProTimeManager':TABS.find(t=>t[0]===tab)[2];
+  document.getElementById('main').innerHTML=({home:vHome,planning:vPlanning,chrono:vChrono,meds:vMeds,const:vConst})[tab]();
+  if(tab==='planning')bindCal()}
+
+function weekCard(){const wt=weekTotal(new Date())/60000,pct=Math.min(100,wt/WEEK_TARGET*100),sup=wt-WEEK_TARGET;
+  return `<div class="card"><h2>Semaine</h2><div class="between"><span>Total semaine en cours</span><b id="wk">${dur(wt)}</b></div>
+  <label>Progression semaine (objectif 35h00)</label><div class="bar"><i style="width:${pct}%;${sup>0?'background:var(--warn)':''}"></i></div>
+  ${sup>0?`<p class="sm" style="color:var(--warn);font-weight:700;margin:8px 0 0">Heures supp : +${dur(sup)}</p>`:`<p class="sm mu" style="margin:8px 0 0">Reste : ${dur(-sup)}</p>`}</div>`}
+function vHome(){const t=new Date(),sh=D.shifts[dk(t)];
+  return medAlerts()+`<div class="card"><div class="between"><div><div class="mu sm">Aujourd'hui</div><b style="font-size:17px">${longDate(t)}</b></div>
+  ${sh?`<span class="chip" style="background:${TYPES[sh]}">${sh}</span>`:''}</div></div>
+  <div class="card"><h2>Chronomètre</h2>${workControls()}<p class="between sm" style="margin:12px 0 0"><span class="mu">Total travaillé aujourd'hui</span><b id="dt">${dur(dayTotal(t)/60000)}</b></p></div>
+  ${weekCard()}
+  ${badgeCard()}
+  <div class="card"><h2>Accès rapide</h2><div class="grid2">
+  <button class="b sec" onclick="go('planning')">📅 Planning</button><button class="b sec" onclick="go('chrono')">⏱️ Sessions</button>
+  <button class="b sec" onclick="go('meds')">💊 Médicaments</button><button class="b sec" onclick="editConst()">🩺 Nouvelle fiche</button></div></div>`}
+
+/* --- Planning --- */
+function vPlanning(){const y=calMonth.getFullYear(),m=calMonth.getMonth(),first=new Date(y,m,1),start=monday(first),today=dk(new Date());
+  let cells='';for(let i=0;i<42;i++){const d=addDays(start,i);if(i>=35&&d.getMonth()!==m)break;const k=dk(d),t=D.shifts[k],has=sessionsOfDay(d).length;
+    cells+=`<div class="d ${d.getMonth()!==m?'o':''} ${k===today?'t':''}" data-k="${k}" style="${t?`background:${TYPES[t]};color:#fff`:''}">${d.getDate()}${t?`<small>${t==='Après-midi'?'A-M':t}</small>`:''}${has?'<i class="w" style="'+(t?'background:#fff':'')+'"></i>':''}</div>`}
+  let weeks='';for(let w=monday(first);w.getMonth()===m||+w<+first;w=addDays(w,7)){const tt=weekTotal(w)/60000;weeks+=`<div class="kv"><span>Semaine du ${pad(w.getDate())}/${pad(w.getMonth()+1)}</span><b>${dur(tt)}${tt>WEEK_TARGET?` <span style="color:var(--warn)">(+${dur(tt-WEEK_TARGET)})</span>`:''}</b></div>`}
+  return `<div class="card"><div class="between" style="margin-bottom:10px"><button class="l" onclick="calMonth=new Date(${y},${m-1},1);render()">◀</button><b style="text-transform:capitalize">${MOIS[m]} ${y}</b><button class="l" onclick="calMonth=new Date(${y},${m+1},1);render()">▶</button></div>
+  <div class="pal">${Object.entries(TYPES).map(([k,c])=>`<button class="${selType===k?'sel':''}" style="background:${c}" onclick="selType='${k}';render()">${k}</button>`).join('')}
+  <button class="${selType===''?'sel':''}" style="background:#64748b" onclick="selType='';render()">✕ Retirer</button></div>
+  <p class="mu sm" style="margin:0 0 8px">Touche les jours pour les colorier · appui long : détail</p>
+  <div class="cal">${['L','M','M','J','V','S','D'].map(x=>`<div class="h">${x}</div>`).join('')}${cells}</div></div>
+  <div class="card"><h2>Total semaine</h2>${weeks}</div>`}
+function bindCal(){document.querySelectorAll('.cal .d').forEach(el=>{let t,long=false;
+  const st=()=>{long=false;t=setTimeout(()=>{long=true;dayDetail(el.dataset.k)},500)},cn=()=>clearTimeout(t);
+  el.addEventListener('touchstart',st,{passive:true});el.addEventListener('touchend',cn);el.addEventListener('touchmove',cn);
+  el.addEventListener('mousedown',st);el.addEventListener('mouseup',cn);el.addEventListener('mouseleave',cn);
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  el.addEventListener('click',()=>{if(long)return;const k=el.dataset.k;if(!selType||D.shifts[k]===selType)delete D.shifts[k];else D.shifts[k]=selType;save();render()})})}
+function dayDetail(k){const d=parseDk(k),t=D.shifts[k],ss=sessionsOfDay(d);
+  openSheet(`<h3 style="text-transform:capitalize">${longDate(d)}</h3>
+  <p>${t?`<span class="chip" style="background:${TYPES[t]}">${t}</span>`:'<span class="mu">Aucune couleur de journée</span>'}</p>
+  ${t?`<button class="l" data-rm>Retirer la couleur de journée</button>`:''}
+  <h2 class="mu sm" style="margin:12px 0 4px">Sessions du jour</h2>${sessionList(ss,d)}
+  <div class="kv"><span>Total travaillé :</span><b>${dur(dayTotal(d)/60000)}</b></div>
+  <div class="stack" style="margin-top:10px"><button class="b sec" data-add>+ Ajouter une session</button><button class="b sec" data-x>Fermer</button></div>`,sh=>{
+    const rm=sh.querySelector('[data-rm]');if(rm)rm.onclick=()=>{delete D.shifts[k];save();closeSheet();render()};
+    sh.querySelector('[data-add]').onclick=()=>editSession(null,d);sh.querySelector('[data-x]').onclick=closeSheet;bindSessionList(sh)})}
+
+/* --- Chrono / sessions --- */
+function sessionList(ss,d){if(!ss.length)return '<p class="mu sm">Aucune plage enregistrée.</p>';
+  return '<div class="list">'+ss.map(s=>{const st=new Date(s.startTime),en=s.endTime?new Date(s.endTime):null,nuit=en&&dk(en)!==dk(st);
+    return `<div class="it"><div class="dot" style="background:${s.isActive?'var(--ok)':'var(--p)'}"></div><div class="g"><b>${hm(st)} → ${en?hm(en):'en cours'}</b>${nuit?' <span class="mu sm">(nuit)</span>':''}
+    <div class="mu sm">Pauses : ${dur(pauseMin(s))} · Travail : ${dur(workedIn(s,0,Infinity)/60000)}</div></div><button class="l" data-ed="${s.id}">Modifier</button></div>`}).join('')+'</div>'}
+function bindSessionList(root){root.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editSession(D.sessions.find(s=>s.id===b.dataset.ed)))}
+function vChrono(){const d=chronoDay;
+  return `<div class="card"><h2>Chronomètre</h2>${workControls()}</div>
+  <div class="card"><div class="between"><button class="l" onclick="chronoDay=addDays(chronoDay,-1);render()">◀</button><b style="text-transform:capitalize">${dk(d)===dk(new Date())?"Aujourd'hui":longDate(d)}</b><button class="l" onclick="chronoDay=addDays(chronoDay,1);render()">▶</button></div>
+  <h2 style="margin-top:10px">Sessions du jour</h2><div id="sl">${sessionList(sessionsOfDay(d),d)}</div>
+  <div class="kv"><span>Total travaillé :</span><b>${dur(dayTotal(d)/60000)}</b></div>
+  <button class="b sec" style="margin-top:8px" onclick="editSession(null,chronoDay)">+ Ajouter une session</button></div>${weekCard()}`}
+document.addEventListener('click',e=>{const b=e.target.closest('#main [data-ed]');if(b)editSession(D.sessions.find(s=>s.id===b.dataset.ed))});
+
+function editSession(s,day){const isNew=!s,rev=s?s.revision:0;
+  const dflt=day||new Date();const ds=new Date(dflt.getFullYear(),dflt.getMonth(),dflt.getDate(),8,0);
+  let pauses=s?JSON.parse(JSON.stringify(s.pauses||[])):[];
+  const sheet=()=>`<h3>${isNew?'Ajouter une session':'Modifier la session'}</h3>
+  <label>Début de journée</label><input type="datetime-local" id="es" value="${s?toInput(s.startTime):toInput(ds.toISOString())}">
+  <label>Fin de journée</label><input type="datetime-local" id="ee" value="${s&&s.endTime?toInput(s.endTime):(isNew?toInput(new Date(+ds+7*3600e3).toISOString()):'')}">
+  ${s&&s.isActive?'<p class="mu sm">Laisse vide pour garder le chrono en cours.</p>':''}
+  <h2 class="mu sm" style="margin:14px 0 4px">Pauses</h2><div id="pl">${pauses.map((p,i)=>p.deductionMinutes?
+    `<div class="pbox"><div class="between"><span>Pause déduite</span><button class="l" data-dp="${i}" style="color:var(--bad)">Supprimer la pause</button></div><label>Durée à déduire (minutes)</label><input type="number" min="1" data-pm="${i}" value="${p.deductionMinutes}"><label>Date</label><input type="datetime-local" data-ps="${i}" value="${toInput(p.startTime)}"></div>`:
+    `<div class="pbox"><div class="between"><span>Pause</span><button class="l" data-dp="${i}" style="color:var(--bad)">Supprimer la pause</button></div><div class="row"><div><label>Début de pause</label><input type="datetime-local" data-ps="${i}" value="${toInput(p.startTime)}"></div><div><label>Fin de pause</label><input type="datetime-local" data-pe="${i}" value="${toInput(p.endTime)}"></div></div>${!p.endTime?'<p class="mu sm">Pause en cours — renseigner la fin de pause ou la laisser en cours.</p>':''}</div>`).join('')||'<p class="mu sm">Aucune pause.</p>'}</div>
+  <div class="grid2" style="margin-top:8px"><button class="b sec" data-ap>+ Pause</button><button class="b sec" data-ad>+ Pause déduite</button></div>
+  <div class="stack" style="margin-top:14px"><button class="b" data-sv>Enregistrer</button>${isNew?'':'<button class="b bad" data-del>Supprimer</button>'}<button class="b sec" data-x>Annuler</button></div>`;
+  const read=sh=>{sh.querySelectorAll('[data-ps]').forEach(i=>pauses[i.dataset.ps].startTime=fromInput(i.value));sh.querySelectorAll('[data-pe]').forEach(i=>pauses[i.dataset.pe].endTime=fromInput(i.value));sh.querySelectorAll('[data-pm]').forEach(i=>pauses[i.dataset.pm].deductionMinutes=parseInt(i.value)||0)};
+  const bind=sh=>{const st=()=>({es:sh.querySelector('#es').value,ee:sh.querySelector('#ee').value});
+    const redraw=()=>{const v=st();read(sh);sh.innerHTML=sheet();sh.querySelector('#es').value=v.es;sh.querySelector('#ee').value=v.ee;bind(sh)};
+    sh.querySelectorAll('[data-dp]').forEach(b=>b.onclick=()=>{read(sh);pauses.splice(+b.dataset.dp,1);const v=st();sh.innerHTML=sheet();sh.querySelector('#es').value=v.es;sh.querySelector('#ee').value=v.ee;bind(sh)});
+    sh.querySelector('[data-ap]').onclick=()=>{const b=new Date(sh.querySelector('#es').value||Date.now());pauses.push({id:uid(),startTime:new Date(+b+4*3600e3).toISOString(),endTime:new Date(+b+4.5*3600e3).toISOString(),scheduled:false});redraw()};
+    sh.querySelector('[data-ad]').onclick=()=>{const b=new Date(sh.querySelector('#es').value||Date.now());pauses.push({id:uid(),startTime:new Date(+b+4*3600e3).toISOString(),endTime:new Date(+b+4*3600e3).toISOString(),scheduled:true,deductionMinutes:30});redraw()};
+    sh.querySelector('[data-x]').onclick=closeSheet;
+    const del=sh.querySelector('[data-del]');if(del)del.onclick=()=>confirmBox('Supprimer cette session ?','La session entière et ses pauses seront supprimées, y compris les heures des autres jours pour une nuit.',()=>{D.sessions=D.sessions.filter(x=>x.id!==s.id);save();render()});
+    sh.querySelector('[data-sv]').onclick=()=>{read(sh);const es=fromInput(sh.querySelector('#es').value),ee=fromInput(sh.querySelector('#ee').value);
+      if(s&&D.sessions.find(x=>x.id===s.id)?.revision!==rev){toast('Cette session a changé. Ferme cette fenêtre et rouvre-la avant de modifier.');return}
+      if(!es){toast('Renseigner un début.');return}
+      const keepActive=!isNew&&s.isActive&&!ee;
+      if(isNew&&!ee){toast('Pour ajouter une session manuelle, renseigne aussi sa fin.');return}
+      const now=Date.now(),a=+new Date(es),b=ee?+new Date(ee):now;
+      if(b<=a||a>now||b>now+60000){toast('Vérifie les dates : la fin doit suivre le début et les horaires travaillés ne peuvent pas être dans le futur.');return}
+      if(D.sessions.some(x=>x.id!==(s&&s.id)&&overlap(a,b,+new Date(x.startTime),x.endTime?+new Date(x.endTime):now)>0)){toast('Ces horaires chevauchent une autre session.');return}
+      const iv=[];let ded=0;
+      for(const p of pauses){const ps=+new Date(p.startTime);if(!p.startTime||isNaN(ps)){toast('Renseigner le début de pause.');return}
+        if(p.deductionMinutes){if(p.deductionMinutes<=0||ps<a||ps>b){toast('La durée de pause doit être positive et sa date comprise dans la session.');return}ded+=p.deductionMinutes;continue}
+        if(!p.endTime&&!keepActive){toast('Renseigner la fin de pause');return}
+        const pe=p.endTime?+new Date(p.endTime):now;if(pe<=ps||ps<a||pe>b){toast('La durée de pause doit être positive et sa date comprise dans la session.');return}iv.push([ps,pe])}
+      iv.sort((x,y)=>x[0]-y[0]);for(let i=1;i<iv.length;i++)if(iv[i][0]<iv[i-1][1]){toast('Deux pauses ne peuvent pas se chevaucher.');return}
+      if(iv.reduce((t,[x,y])=>t+y-x,0)+ded*60000>b-a){toast('Les pauses dépassent le temps écoulé sur ce jour. Corrige la durée ou la date de la pause.');return}
+      if(pauses.filter(p=>!p.endTime&&!p.deductionMinutes).length>1){toast('Une seule pause peut être en cours.');return}
+      if(isNew)D.sessions.push({id:uid(),jour:dk(new Date(a)),startTime:es,endTime:ee,isActive:false,revision:0,pauses});
+      else Object.assign(s,{jour:dk(new Date(a)),startTime:es,endTime:keepActive?null:ee,isActive:keepActive,revision:s.revision+1,pauses});
+      if(!save()){toast('Enregistrement impossible. Tes saisies sont conservées, réessaie.');return}closeSheet();render()}};
+  openSheet(sheet(),bind)}
+
+/* --- Médicaments --- */
+function medStatus(m){if(!m.datePeremption)return{c:'var(--mu)',t:'Date de péremption à compléter',l:0};
+  const[y,mo]=m.datePeremption.split('-').map(Number),now=new Date(),cur=now.getFullYear()*12+now.getMonth(),exp=y*12+mo-1;
+  if(cur>=exp)return{c:'var(--bad)',t:'Mois de péremption atteint',l:2};if(cur===exp-1)return{c:'var(--warn)',t:'Médicament à remplacer bientôt',l:1};return{c:'var(--ok)',t:'',l:0}}
+const fmtMonth=v=>{if(!v)return'—';const[y,m]=v.split('-');return MOIS[+m-1]+' '+y};
+function medAlerts(){return D.medications.map(m=>({m,s:medStatus(m)})).filter(x=>x.s.l).map(({m,s})=>`<div class="alert ${s.l===2?'r':'w'}" onclick="go('meds')"><b>${esc(m.nom)}</b> : ${s.l===2?'le mois de péremption est atteint ('+fmtMonth(m.datePeremption)+'). Prévois son remplacement.':'péremption en '+fmtMonth(m.datePeremption)+'.'}</div>`).join('')}
+function vMeds(){const L=[...D.medications].sort((a,b)=>(a.datePeremption||'9999').localeCompare(b.datePeremption||'9999'));
+  return `<div class="alert i sm">Orange dès le mois précédent ; rouge dès le mois indiqué. Rappels le 1er de chaque mois concerné, vers 9 h.${notifState()}</div>
+  <div class="card">${L.length?'<div class="list">'+L.map(m=>{const s=medStatus(m);return `<div class="it" onclick="editMed('${m.id}')"><div class="dot" style="background:${s.c}"></div><div class="g"><b>${esc(m.nom)}</b>${m.dosage?` <span class="mu">${esc(m.dosage)}</span>`:''}
+  <div class="sm mu">Quantité : ${m.quantite} · Péremption : ${fmtMonth(m.datePeremption)}</div>${s.t?`<div class="sm" style="color:${s.c};font-weight:600">${s.t}</div>`:''}${m.note?`<div class="sm mu">${esc(m.note)}</div>`:''}</div></div>`}).join('')+'</div>'
+  :'<p class="c mu">Aucun médicament enregistré.<br>Ajoute ton premier médicament avec +.</p>'}</div><button class="fab" onclick="editMed()">+</button>`}
+function editMed(id){const m=id?D.medications.find(x=>x.id===id):null;
+  openSheet(`<h3>${m?'Modifier le médicament':'Ajouter un médicament'}</h3>
+  <label>Nom *</label><input id="mn" value="${esc(m?.nom)}"><label>Dosage (facultatif)</label><input id="md" value="${esc(m?.dosage)}">
+  <label>Quantité</label><input id="mq" type="number" min="0" step="1" value="${m?m.quantite:1}">
+  <label>Mois de péremption *</label><input id="mp" type="month" value="${m?.datePeremption||''}">
+  <p class="mu sm">Deux rappels : le 1er du mois précédent, puis le 1er du mois de péremption, vers 9 h. Un rappel déjà dû est envoyé dès que possible.</p>
+  <label>Note</label><textarea id="mo">${esc(m?.note)}</textarea>
+  <div class="stack" style="margin-top:12px"><button class="b" data-sv>Enregistrer</button>${m?'<button class="b bad" data-del>Supprimer</button>':''}<button class="b sec" data-x>Annuler</button></div>`,sh=>{
+    sh.querySelector('[data-x]').onclick=closeSheet;
+    const del=sh.querySelector('[data-del]');if(del)del.onclick=()=>confirmBox('Supprimer ce médicament ?','',()=>{D.medications=D.medications.filter(x=>x.id!==id);save();render()});
+    sh.querySelector('[data-sv]').onclick=()=>{const nom=sh.querySelector('#mn').value.trim(),q=sh.querySelector('#mq').value,p=sh.querySelector('#mp').value;
+      if(!nom){toast('Saisis un nom.');return}if(!/^\d+$/.test(q)){toast('Saisis une quantité entière.');return}if(!p){toast('Choisis un mois et une année de péremption.');return}
+      const o={nom,dosage:sh.querySelector('#md').value.trim(),quantite:+q,datePeremption:p,note:sh.querySelector('#mo').value.trim()};
+      if(m){if(m.datePeremption!==p)Object.keys(D.notified).filter(k=>k.startsWith(m.id)).forEach(k=>delete D.notified[k]);Object.assign(m,o)}else D.medications.push({id:uid(),...o});
+      save();closeSheet();render();checkMedReminders()}})}
+function notifState(){if(!('Notification' in window))return '<br><i>Notifications système non disponibles ici : les rappels s\'affichent à l\'ouverture de l\'appli.</i>';
+  if(Notification.permission==='granted')return'';
+  return `<br><button class="l" style="padding:6px 0" onclick="Notification.requestPermission().then(()=>render())">Activer / Réessayer les notifications</button>`}
+function checkMedReminders(){const now=new Date();
+  for(const m of D.medications){if(!m.datePeremption)continue;const[y,mo]=m.datePeremption.split('-').map(Number);
+    const r=[[m.id+'-avant',new Date(y,mo-2,1,9),`${m.nom} : péremption le mois prochain (${fmtMonth(m.datePeremption)}).`],[m.id+'-mois',new Date(y,mo-1,1,9),`${m.nom} : le mois de péremption est atteint (${fmtMonth(m.datePeremption)}). Prévois son remplacement.`]];
+    for(const[k,d,txt]of r)if(now>=d&&!D.notified[k]){D.notified[k]=1;save();
+      try{if('Notification' in window&&Notification.permission==='granted')new Notification('Péremption des médicaments',{body:txt});else toast(txt)}catch(e){toast(txt)}}}}
+
+/* --- Constantes --- */
+const CF=[['taD','TA bras droit','text','ex. 125/80'],['taG','TA bras gauche','text','ex. 130/85'],['fc','Fréquence (bpm)','number',''],['rythme','Rythme régulier  (décoché = irrégulier)','check'],['pouls','Bien perçu  (décoché = mal perçu / imperceptible)','check'],['temp','Température (°C)','number',''],['gly','Glycémie','text','ex. 1,05 g/L'],['ace','Acétone','text',''],['meta','Métabolique / autres','text','Résultat et unité ou lecture de la bandelette'],['notes','Notes / Observations','area','']];
+function vConst(){const L=[...D.constantes].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  return `<div class="card">${L.length?'<div class="list">'+L.map(c=>{const f=c.champs;const bits=[f.taD&&'TA D '+f.taD,f.taG&&'TA G '+f.taG,f.fc&&f.fc+' bpm',f.temp&&f.temp+' °C',f.gly&&'Gly '+f.gly].filter(Boolean).join(' · ');
+    return `<div class="it" onclick="viewConst('${c.id}')"><div class="dot" style="background:var(--p)"></div><div class="g"><b>${esc(c.titre)}</b><div class="sm mu">${esc(bits)||'—'}</div></div></div>`}).join('')+'</div>'
+  :'<p class="c mu">Aucune fiche constante</p>'}</div><button class="fab" onclick="editConst()">+</button>`}
+function viewConst(id){const c=D.constantes.find(x=>x.id===id),f=c.champs;
+  const row=(l,v)=>v!==undefined&&v!==''&&v!==null?`<div class="kv"><span class="mu">${l}</span><b>${esc(v)}</b></div>`:'';
+  openSheet(`<h3>${esc(c.titre)}</h3><p class="mu sm">${new Date(c.createdAt).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</p>
+  ${row('TA bras droit :',f.taD)}${row('TA bras gauche :',f.taG)}${row('Fréquence :',f.fc&&f.fc+' bpm')}${row('Rythme :',f.fc?(f.rythme?'régulier':'irrégulier'):'')}${row('Pouls :',f.fc?(f.pouls?'Bien perçu':'Pouls mal perçu'):'')}
+  ${row('Température :',f.temp&&f.temp+' °C')}${row('Glycémie :',f.gly)}${row('Acétone :',f.ace)}${row('Métabolique / autres :',f.meta)}${f.notes?`<label>Notes / Observations</label><p style="white-space:pre-wrap;margin:0">${esc(f.notes)}</p>`:''}
+  <div class="stack" style="margin-top:14px"><button class="b" data-e>Modifier la fiche</button><button class="b sec" data-sh>Partager</button><button class="b bad" data-d>Supprimer</button><button class="b sec" data-x>Fermer</button></div>`,sh=>{
+    sh.querySelector('[data-x]').onclick=closeSheet;sh.querySelector('[data-e]').onclick=()=>editConst(id);
+    sh.querySelector('[data-d]').onclick=()=>confirmBox('Supprimer cette fiche ?','',()=>{D.constantes=D.constantes.filter(x=>x.id!==id);save();render()});
+    sh.querySelector('[data-sh]').onclick=()=>{const txt=sh.innerText.split('Modifier la fiche')[0].trim();if(navigator.share)navigator.share({title:c.titre,text:txt}).catch(()=>{});else{navigator.clipboard?.writeText(txt);toast('Fiche copiée.')}}})}
+function editConst(id){const c=id?D.constantes.find(x=>x.id===id):null,f=c?c.champs:{rythme:true,pouls:true};const n=new Date();
+  openSheet(`<h3>${c?'Modifier la fiche':'Nouvelle fiche constantes'}</h3><label>Titre</label><input id="ct" value="${esc(c?c.titre:'Constantes du '+pad(n.getDate())+'/'+pad(n.getMonth()+1)+' à '+hm(n))}">
+  ${CF.map(([k,l,t,ph])=>t==='check'?`<label class="ck"><input type="checkbox" data-f="${k}" ${f[k]?'checked':''}>${l}</label>`:t==='area'?`<label>${l}</label><textarea data-f="${k}">${esc(f[k])}</textarea>`:`<label>${l}</label><input data-f="${k}" ${t==='number'?'type="number" step="any" inputmode="decimal"':''} placeholder="${ph}" value="${esc(f[k])}">`).join('')}
+  <div class="stack" style="margin-top:14px"><button class="b" data-sv>Enregistrer</button><button class="b sec" data-x>Annuler</button></div>`,sh=>{
+    sh.querySelector('[data-x]').onclick=closeSheet;
+    sh.querySelector('[data-sv]').onclick=()=>{const ch={};sh.querySelectorAll('[data-f]').forEach(i=>ch[i.dataset.f]=i.type==='checkbox'?i.checked:i.value.trim());const titre=sh.querySelector('#ct').value.trim()||'Constantes';
+      if(c)Object.assign(c,{titre,champs:ch,updatedAt:new Date().toISOString()});else D.constantes.push({id:uid(),titre,champs:ch,createdAt:new Date().toISOString(),updatedAt:null});
+      save();closeSheet();if(tab!=='const')tab='const';render()}})}
+
+
+/* ====== Badge NFC : un passage = début, le suivant = fin ====== */
+let lastBadge=0,webNfcOn=false;
+function vibrate(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+window.onBadge=function(id){id=String(id||'badge').toUpperCase();
+  if(Date.now()-lastBadge<5000)return; // évite la double lecture d'un même passage
+  if(!D.badges.length){openSheet(`<h3>Nouveau badge détecté</h3><p>Utiliser ce badge (<b>${esc(id)}</b>) pour pointer le début et la fin du travail ?</p>
+    <div class="stack"><button class="b" data-ok>Enregistrer mon badge</button><button class="b sec" data-x>Annuler</button></div>`,sh=>{
+      sh.querySelector('[data-ok]').onclick=()=>{D.badges.push(id);save();closeSheet();toast('Badge enregistré. Badge à nouveau pour pointer.');render()};sh.querySelector('[data-x]').onclick=closeSheet});return}
+  if(!D.badges.includes(id)){vibrate([80,80,80]);toast('Badge non reconnu.');return}
+  lastBadge=Date.now();const a=active();
+  if(a.length>1){toast('Plusieurs anciennes sessions sont actives. Termine ou supprime les doublons dans le planning.');return}
+  if(!a.length){startDay();vibrate(150);toast('✅ Début de journée : '+hm(new Date()));return}
+  const s=a[0];
+  if(Date.now()-new Date(s.startTime)<60000){toast('Journée commencée il y a moins d\'une minute : badge ignoré.');return}
+  const p=curPause(s);if(p)p.endTime=new Date().toISOString();
+  s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render();vibrate([150,100,150]);
+  toast('🏁 Fin de journée : '+hm(new Date())+' · Total travaillé : '+dur(workedIn(s,0,Infinity)/60000))};
+async function startWebNfc(){try{const r=new NDEFReader();await r.scan();webNfcOn=true;r.onreading=e=>onBadge(e.serialNumber);r.onreadingerror=()=>toast('Lecture du badge impossible. Réessaie.');toast('Lecteur NFC actif : approche ton badge.');render()}catch(e){toast('NFC indisponible : '+(e.message||e))}}
+function badgeCard(){const native=!!window.AndroidNfc,web='NDEFReader' in window;
+  return `<div class="card"><h2>Badge NFC</h2>
+  ${D.badges.length?`<p class="sm">Badge enregistré : <b>${D.badges.map(esc).join(', ')}</b><br><span class="mu">Un passage = début de journée, le suivant = fin de journée.</span></p><button class="l" onclick="forgetBadge()">Oublier ce badge</button>`
+  :'<p class="sm mu">Aucun badge enregistré : passe ton badge au dos du téléphone pour l\'enregistrer.</p>'}
+  ${native?(AndroidNfc.nfcState()==='on'?'<p class="sm" style="color:var(--ok)">📶 NFC actif : badge même appli fermée.</p>':AndroidNfc.nfcState()==='off'?'<p class="sm" style="color:var(--warn)">Le NFC du téléphone est désactivé.</p><button class="b sec" onclick="AndroidNfc.openNfcSettings()">Activer le NFC</button>':'<p class="sm mu">Ce téléphone n\'a pas de NFC.</p>'):web?(webNfcOn?'<p class="sm" style="color:var(--ok)">Lecteur NFC actif.</p>':'<button class="b sec" onclick="startWebNfc()">Activer le lecteur NFC</button>')
+  :'<p class="sm mu">Lecture directe du NFC indisponible ici : ouvre l\'appli dans Chrome, ou utilise une étiquette NFC contenant l\'adresse de l\'appli suivie de <b>?badge=MONBADGE</b>.</p>'}</div>`}
+function forgetBadge(){confirmBox('Oublier ce badge ?','Il ne servira plus à pointer.',()=>{D.badges=[];save();render()})}
+
+/* ====== Fenêtres, messages, thème ====== */
+let sheetEl=null;
+function openSheet(html,bind){closeSheet();sheetEl=document.createElement('div');sheetEl.className='modal';sheetEl.innerHTML=`<div class="sheet">${html}</div>`;
+  sheetEl.addEventListener('click',e=>{if(e.target===sheetEl)closeSheet()});document.body.appendChild(sheetEl);bind&&bind(sheetEl.firstChild)}
+function closeSheet(){if(sheetEl){sheetEl.remove();sheetEl=null}}
+function confirmBox(t,msg,ok){openSheet(`<h3>${t}</h3>${msg?`<p class="mu">${msg}</p>`:''}<div class="stack"><button class="b bad" data-ok>Supprimer</button><button class="b sec" data-x>Annuler</button></div>`,sh=>{
+  sh.querySelector('[data-ok]').onclick=()=>{ok();closeSheet()};sh.querySelector('[data-x]').onclick=closeSheet})}
+let toastT;function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),3800)}
+function applyTheme(){document.body.classList.toggle('dark',D.theme==='dark')}
+document.getElementById('thm').onclick=()=>{D.theme=D.theme==='dark'?'light':'dark';save();applyTheme()};
+
+/* ====== Rafraîchissement du chrono chaque seconde ====== */
+setInterval(()=>{const s=active()[0];if(!s||sheetEl)return;const c=document.getElementById('clk');if(c)c.textContent=durS(workedIn(s,0,Infinity));
+  const p=curPause(s),pc=document.getElementById('pclk');if(p&&pc)pc.textContent=durS(Date.now()-new Date(p.startTime));
+  const dt=document.getElementById('dt');if(dt)dt.textContent=dur(dayTotal(new Date())/60000);const wk=document.getElementById('wk');if(wk)wk.textContent=dur(weekTotal(new Date())/60000)},1000);
+setInterval(checkMedReminders,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkMedReminders();if(!sheetEl)render()}});
+applyTheme();render();checkMedReminders();
+try{const q=new URLSearchParams(location.search||location.hash.slice(1)),ub=q.get('badge');if(ub){history.replaceState(null,'',location.pathname);setTimeout(()=>onBadge(ub),300)}}catch(e){}
+try{const b=window.AndroidNfc&&AndroidNfc.pendingBadge&&AndroidNfc.pendingBadge();if(b)setTimeout(()=>onBadge(b),300)}catch(e){}
+</script>
+</body>
+</html>
