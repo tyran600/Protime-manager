@@ -121,6 +121,7 @@ textarea{min-height:76px}
 .ck{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px;color:var(--tx);font-weight:500}.ck input{width:22px;height:22px;accent-color:var(--p)}
 .pbox{border:1.5px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px}
 .modal~.toast{bottom:auto;top:calc(16px + env(safe-area-inset-top))}
+.modal.full~.toast{top:auto;bottom:calc(20px + env(safe-area-inset-bottom))}
 .toast{white-space:pre-line;line-height:1.5;position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141b2d;color:#fff;padding:12px 16px;border-radius:14px;z-index:30;max-width:90%;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .fab{position:fixed;right:20px;bottom:calc(96px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;border:0;background:var(--p);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(31,79,216,.45);z-index:7}
 .fab svg{width:26px;height:26px}
@@ -135,6 +136,13 @@ textarea{min-height:76px}
 .catg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .catg button{border:1.5px solid var(--bd);background:var(--soft);border-radius:12px;padding:8px 2px;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--tx)}
 .catg button span{font-size:10px;font-weight:700;line-height:1.1;text-align:center}.catg button.on{border-color:var(--p);background:var(--ibg)}
+.modal.full{align-items:stretch;background:var(--card)}
+.modal.full .sheet{max-height:none;height:100%;max-width:none;border-radius:0;padding:0 18px calc(24px + env(safe-area-inset-bottom));animation:fade .15s}
+.modal.full .sheet::before{display:none}
+.fhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 -18px 12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card);border-bottom:1px solid var(--bd)}
+.fhead b{flex:1;font-size:18px;font-weight:800}
+.fhead .x{width:42px;height:42px;border-radius:12px;border:0;background:var(--soft);color:var(--tx);font-size:18px}
+.fhead .ok{border:0;border-radius:12px;padding:11px 14px;background:var(--p);color:#fff;font-weight:800;font-size:14px}
 .kv{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;border-bottom:1px dashed var(--bd)}.kv:last-child{border-bottom:0}
 .empty{text-align:center;padding:26px 10px;color:var(--mu)}
 .empty span{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--ibg);color:var(--p);margin:0 auto 10px}
@@ -424,11 +432,12 @@ function editConst(id,auto){const c=id?D.constantes.find(x=>x.id===id):null,f=c?
   const scanBox=canScan()?`<div class="pbox" style="margin:0 0 6px;background:var(--soft)"><div class="sm" style="font-weight:700;margin-bottom:8px">📷 Remplir avec une photo de l'appareil</div>
     <div class="seg" style="margin-bottom:10px"><label class="sg"><input type="radio" name="arm" value="taD" ${constArm==='taD'?'checked':''}><span>💪 Bras droit</span></label><label class="sg"><input type="radio" name="arm" value="taG" ${constArm==='taG'?'checked':''}><span>💪 Bras gauche</span></label></div>
     <div class="grid2"><button class="b" data-ph>${ico('camera')} Photo</button><button class="b sec" data-ga>${ico('image')} Galerie</button></div></div>`:'';
-  openSheet(`<h3>🩺 ${c?'Modifier la fiche':'Nouvelle fiche'}</h3><label style="margin-top:-6px">📅 Date et heure de la fiche</label><input type="datetime-local" id="cdt" value="${toInput(n.toISOString())}" style="margin-bottom:12px">${scanBox}
+  openSheet(`<div class="fhead"><button class="x" data-x2 aria-label="Fermer">✕</button><b>🩺 ${c?'Modifier la fiche':'Nouvelle fiche'}</b><button class="ok" data-sv2>💾 Enregistrer</button></div><label style="margin-top:0">📅 Date et heure de la fiche</label><input type="datetime-local" id="cdt" value="${toInput(n.toISOString())}" style="margin-bottom:12px">${scanBox}
   ${CF.map(([k,l,t,ph])=>k==='gly'?`<label>${l} <span class="mu">· heure de la mesure</span></label><div class="row"><input data-f="gly" placeholder="${ph}" value="${esc(f.gly)}"><input data-f="glyH" type="time" style="flex:0 0 112px" value="${esc(f.glyH||(c?'':hm(new Date())))}"></div>`:t==='check'?`<label class="ck"><input type="checkbox" data-f="${k}" ${f[k]?'checked':''}>${l}</label>`:t==='area'?`<label>${l}</label><textarea data-f="${k}">${esc(f[k])}</textarea>`:`<label>${l}</label><input data-f="${k}" ${t==='number'?'type="number" step="any" inputmode="decimal"':''} placeholder="${ph}" value="${esc(f[k])}">`).join('')}
   <div class="stack" style="margin-top:14px"><button class="b" data-sv>💾 Enregistrer la fiche</button><button class="b sec" data-x>Annuler</button></div>`,sh=>{
-    sh.dataset.form='const';
-    sh.querySelector('[data-x]').onclick=closeSheet;
+    sh.dataset.form='const';sheetEl.classList.add('full');
+    sh.querySelector('[data-x]').onclick=closeSheet;sh.querySelector('[data-x2]').onclick=closeSheet;
+    sh.querySelector('[data-sv2]').onclick=()=>sh.querySelector('[data-sv]').click();
     const ph=sh.querySelector('[data-ph]');if(ph){ph.onclick=()=>AndroidNfc.scanPhoto();sh.querySelector('[data-ga]').onclick=()=>AndroidNfc.scanPick();
       sh.querySelectorAll('input[name=arm]').forEach(r=>r.onchange=()=>{const from=constArm,to=r.value;constArm=to;
         const fi=sh.querySelector(`[data-f=${from}]`),ti=sh.querySelector(`[data-f=${to}]`);if(fi&&ti&&fi.value&&!ti.value&&fi.dataset.scan){ti.value=fi.value;ti.dataset.scan=1;fi.value='';delete fi.dataset.scan;flash(ti)}})}
