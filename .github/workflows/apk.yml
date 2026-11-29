@@ -840,6 +840,18 @@ jobs:
             sed -i 's#@mipmap/ic_launcher#@android:drawable/sym_def_app_icon#' android/app/src/main/AndroidManifest.xml
           fi
 
+      - name: Signature fixe (mises à jour sans désinstaller)
+        env:
+          KS: ${{ secrets.PTM_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p "$HOME/.android"
+            echo "$KS" | base64 -d > "$HOME/.android/debug.keystore"
+            echo "Signature fixe utilisée."
+          else
+            echo "::warning::Secret PTM_KEYSTORE_B64 absent : signature différente à chaque version."
+          fi
+
       - name: Compiler l'APK
         working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace
