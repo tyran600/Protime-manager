@@ -123,6 +123,7 @@ textarea{min-height:76px}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141b2d;color:#fff;padding:12px 16px;border-radius:14px;z-index:30;max-width:90%;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .fab{position:fixed;right:20px;bottom:calc(96px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;border:0;background:var(--p);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(31,79,216,.45);z-index:7}
 .fab svg{width:26px;height:26px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sg{margin:0}.sg input{position:absolute;opacity:0;pointer-events:none}.sg span{display:block;text-align:center;padding:12px;border-radius:12px;border:1.5px solid var(--bd);font-weight:700;color:var(--tx);background:var(--soft)}.sg input:checked+span{border-color:var(--p);background:var(--ibg);color:var(--p)}
 .kv{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;border-bottom:1px dashed var(--bd)}.kv:last-child{border-bottom:0}
 .empty{text-align:center;padding:26px 10px;color:var(--mu)}
 .empty span{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--ibg);color:var(--p);margin:0 auto 10px}
@@ -232,7 +233,7 @@ play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',stop:'<rect x="6" y="6" w
 pause:'<path d="M8 5v14M16 5v14"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',
 nfc:'<path d="M6 8.5a7 7 0 0 1 0 7M9.5 6a11 11 0 0 1 0 12M13 3.5a15 15 0 0 1 0 17"/>',
 left:'<path d="M15 18l-6-6 6-6"/>',right:'<path d="M9 18l6-6-6-6"/>',week:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
-list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'};
+list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'};
 const ico=(n,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24">${IC[n]||''}</svg>`;
 
 /* ====== Écrans ====== */
@@ -383,16 +384,16 @@ function checkMedReminders(){const now=new Date();
       try{if('Notification' in window&&Notification.permission==='granted')new Notification('Péremption des médicaments',{body:txt});else toast(txt)}catch(e){toast(txt)}}}}
 
 /* --- Constantes --- */
-const CF=[['taD','TA bras droit','text','ex. 125/80'],['taG','TA bras gauche','text','ex. 130/85'],['fc','Fréquence (bpm)','number',''],['rythme','Rythme régulier  (décoché = irrégulier)','check'],['pouls','Bien perçu  (décoché = mal perçu / imperceptible)','check'],['temp','Température (°C)','number',''],['gly','Glycémie','text','ex. 1,05 g/L'],['ace','Acétone','text',''],['meta','Métabolique / autres','text','Résultat et unité ou lecture de la bandelette'],['notes','Notes / Observations','area','']];
+const CF=[['taD','TA bras droit','text','ex. 125/80'],['taG','TA bras gauche','text','ex. 130/85'],['fc','Fréquence (bpm)','number',''],['spo2','SpO2 (%)','number',''],['rythme','Rythme régulier  (décoché = irrégulier)','check'],['pouls','Bien perçu  (décoché = mal perçu / imperceptible)','check'],['temp','Température (°C)','number',''],['gly','Glycémie','text','ex. 1,05 g/L'],['ace','Acétone','text',''],['meta','Métabolique / autres','text','Résultat et unité ou lecture de la bandelette'],['notes','Notes / Observations','area','']];
 function vConst(){const L=[...D.constantes].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
-  return `<div class="card">${L.length?'<div class="list">'+L.map(c=>{const f=c.champs;const bits=[f.taD&&'TA D '+f.taD,f.taG&&'TA G '+f.taG,f.fc&&f.fc+' bpm',f.temp&&f.temp+' °C',f.gly&&'Gly '+f.gly].filter(Boolean).join(' · ');
+  return `${scanCard()}<div class="card">${L.length?'<div class="list">'+L.map(c=>{const f=c.champs;const bits=[f.taD&&'TA D '+f.taD,f.taG&&'TA G '+f.taG,f.fc&&f.fc+' bpm',f.spo2&&'SpO2 '+f.spo2+' %',f.temp&&f.temp+' °C',f.gly&&'Gly '+f.gly].filter(Boolean).join(' · ');
     return `<div class="it" onclick="viewConst('${c.id}')"><div class="ic" style="background:#ffe9ec;color:#e0435b">${ico('heart')}</div><div class="g"><b>${esc(c.titre)}</b><div class="sm mu">${esc(bits)||'—'}</div></div></div>`}).join('')+'</div>'
   :`<div class="empty"><span>${ico('heart')}</span>Aucune fiche constante.<br>Crée ta première fiche avec +.</div>`}</div><button class="fab" onclick="editConst()">${ico('plus')}</button>`}
 function viewConst(id){const c=D.constantes.find(x=>x.id===id),f=c.champs;
   const row=(l,v)=>v!==undefined&&v!==''&&v!==null?`<div class="kv"><span class="mu">${l}</span><b>${esc(v)}</b></div>`:'';
   openSheet(`<h3>${esc(c.titre)}</h3><p class="mu sm">${new Date(c.createdAt).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</p>
   ${row('TA bras droit :',f.taD)}${row('TA bras gauche :',f.taG)}${row('Fréquence :',f.fc&&f.fc+' bpm')}${row('Rythme :',f.fc?(f.rythme?'régulier':'irrégulier'):'')}${row('Pouls :',f.fc?(f.pouls?'Bien perçu':'Pouls mal perçu'):'')}
-  ${row('Température :',f.temp&&f.temp+' °C')}${row('Glycémie :',f.gly)}${row('Acétone :',f.ace)}${row('Métabolique / autres :',f.meta)}${f.notes?`<label>Notes / Observations</label><p style="white-space:pre-wrap;margin:0">${esc(f.notes)}</p>`:''}
+  ${row('SpO2 :',f.spo2&&f.spo2+' %')}${row('Température :',f.temp&&f.temp+' °C')}${row('Glycémie :',f.gly)}${row('Acétone :',f.ace)}${row('Métabolique / autres :',f.meta)}${f.notes?`<label>Notes / Observations</label><p style="white-space:pre-wrap;margin:0">${esc(f.notes)}</p>`:''}
   <div class="stack" style="margin-top:14px"><button class="b" data-e>Modifier la fiche</button><button class="b sec" data-sh>Partager</button><button class="b bad" data-d>Supprimer</button><button class="b sec" data-x>Fermer</button></div>`,sh=>{
     sh.querySelector('[data-x]').onclick=closeSheet;sh.querySelector('[data-e]').onclick=()=>editConst(id);
     sh.querySelector('[data-d]').onclick=()=>confirmBox('Supprimer cette fiche ?','',()=>{D.constantes=D.constantes.filter(x=>x.id!==id);save();render()});
@@ -460,6 +461,56 @@ function autoOpenHtml(){try{const a=window.AndroidNfc;if(!a||!a.overlayState)ret
   return '<p class="sm" style="color:var(--warn)">Pour que l\'appli s\'ouvre toute seule quand tu badges, autorise « Afficher par-dessus les autres applis ».</p><button class="b" onclick="AndroidNfc.openOverlaySettings()">Autoriser l\'ouverture automatique</button><button class="l" onclick="AndroidNfc.openAppSettings()">Autres réglages de l\'appli (démarrage auto, batterie)</button>'}catch(e){return''}}
 function forgetBadge(){confirmBox('Oublier ce badge ?','Il ne servira plus à pointer.',()=>{D.badges=[];save();render()})}
 
+
+/* ====== Scan des constantes (photo d'un tensiomètre / oxymètre) ====== */
+const canScan=()=>!!(window.AndroidNfc&&AndroidNfc.scanPhoto);
+function scanCard(){if(!canScan())return'';
+  return `<div class="card"><h2>${ico('camera')} Scanner un appareil</h2><p class="sm mu" style="margin:-4px 2px 12px">Photographie l'écran du tensiomètre ou de l'oxymètre : tension, pouls et SpO2 sont lus automatiquement.</p>
+  <div class="grid2"><button class="b" onclick="AndroidNfc.scanPhoto()">${ico('camera')} Photo</button><button class="b sec" onclick="AndroidNfc.scanPick()">${ico('image')} Galerie</button></div></div>`}
+// devine les valeurs à partir des lignes lues (texte + position)
+function parseVitals(lines){
+  const toks=[];let all='';
+  for(const l of lines){const t=String(l.t||'').replace(/[oO]/g,m=>/\d/.test(l.t)?'0':m);all+=' '+String(l.t).toUpperCase();
+    for(const m of t.matchAll(/\d{2,3}/g))toks.push({v:+m[0],y:+l.y||0,x:+l.x||0,h:+l.h||0,lab:String(l.t).toUpperCase(),used:false})}
+  const r={sys:'',dia:'',pulse:'',spo2:''};if(!toks.length)return r;
+  const maxH=Math.max(...toks.map(t=>t.h))||1;
+  const near=(re)=>{const L=lines.find(l=>re.test(String(l.t).toUpperCase()));if(!L)return null;
+    let best=null,bd=1e9;for(const t of toks){if(t.used)continue;const d=Math.abs(t.y-L.y)*2+Math.abs(t.x-L.x);if(d<bd){bd=d;best=t}}return best};
+  const take=(t)=>{if(t){t.used=true;return t.v}return''};
+  // SpO2
+  if(/SP\s?O\s?2|SP02|SPO|%/.test(all)){const lab=near(/SP\s?O|SP0|%/);const c=(lab&&lab.v>=70&&lab.v<=100)?lab:toks.filter(t=>!t.used&&t.v>=70&&t.v<=100).sort((a,b)=>b.h-a.h)[0];r.spo2=take(c)}
+  // tension : étiquettes SYS / DIA sinon les grands chiffres de haut en bas
+  let sy=/SYS/.test(all)?near(/SYS/):null;if(sy&&!(sy.v>=70&&sy.v<=260))sy=null;
+  if(sy)sy.used=true;
+  let di=/DIA/.test(all)?near(/DIA/):null;if(di&&!(di.v>=35&&di.v<=160))di=null;
+  if(di)di.used=true;
+  if(!sy||!di){const big=toks.filter(t=>!t.used&&t.h>=maxH*0.45).sort((a,b)=>a.y-b.y||a.x-b.x);
+    for(let i=0;i<big.length-1;i++){const a=big[i],b=big[i+1];if(a.v>=70&&a.v<=260&&b.v>=35&&b.v<=160&&a.v>b.v){sy=sy||a;di=di||b;break}}}
+  if(sy&&di&&sy.v>di.v){r.sys=take(sy);r.dia=take(di)}else{if(sy)sy.used=false;if(di)di.used=false}
+  // pouls
+  let pu=/PUL|PR\b|BPM|\/MIN|HR|♥/.test(all)?near(/PUL|PR\b|BPM|\/MIN|HR|♥/):null;if(pu&&!(pu.v>=30&&pu.v<=230))pu=null;
+  if(!pu)pu=toks.filter(t=>!t.used&&t.v>=30&&t.v<=230).sort((a,b)=>b.h-a.h||a.y-b.y)[0];
+  r.pulse=take(pu);
+  return r}
+window.onVitalsOcr=function(payload){let o;try{o=typeof payload==='string'?JSON.parse(payload):payload}catch(e){o={lines:[],err:'erreur'}}
+  if(o.err==='cancel')return;
+  const v=parseVitals(o.lines||[]);const found=[v.sys,v.dia,v.pulse,v.spo2].filter(Boolean).length;
+  const n=new Date();
+  openSheet(`<h3>${ico('camera')} Résultat du scan</h3>
+  ${o.err?`<div class="alert r">${ico('alert')}<div>${esc(o.err)}</div></div>`:found?`<div class="alert i">${ico('alert')}<div>Vérifie les valeurs lues et corrige-les si besoin avant d'enregistrer.</div></div>`:`<div class="alert w">${ico('alert')}<div>Aucune valeur reconnue. Reprends la photo bien en face, sans reflet, ou saisis les valeurs.</div></div>`}
+  <label>Tension (SYS / DIA)</label><div class="row"><input id="vs" type="number" inputmode="numeric" placeholder="SYS" value="${v.sys}"><span style="flex:0 0 auto;font-weight:800">/</span><input id="vd" type="number" inputmode="numeric" placeholder="DIA" value="${v.dia}"></div>
+  <div class="seg" style="margin-top:10px"><label class="sg"><input type="radio" name="arm" value="taD" checked><span>Bras droit</span></label><label class="sg"><input type="radio" name="arm" value="taG"><span>Bras gauche</span></label></div>
+  <div class="grid2"><div><label>Pouls (bpm)</label><input id="vp" type="number" inputmode="numeric" value="${v.pulse}"></div><div><label>SpO2 (%)</label><input id="vo" type="number" inputmode="numeric" value="${v.spo2}"></div></div>
+  <div class="stack" style="margin-top:16px"><button class="b" data-sv>Enregistrer la fiche</button><button class="b sec" data-re>${ico('camera')} Reprendre la photo</button><button class="b sec" data-x>Annuler</button></div>`,sh=>{
+    sh.querySelector('[data-x]').onclick=closeSheet;sh.querySelector('[data-re]').onclick=()=>{closeSheet();AndroidNfc.scanPhoto()};
+    sh.querySelector('[data-sv]').onclick=()=>{const g=id=>sh.querySelector(id).value.trim();const s1=g('#vs'),d1=g('#vd'),p1=g('#vp'),o1=g('#vo');
+      if(!s1&&!d1&&!p1&&!o1){toast('Aucune valeur à enregistrer.');return}
+      if((s1&&!d1)||(!s1&&d1)){toast('Renseigne les deux chiffres de la tension (SYS et DIA).');return}
+      const arm=sh.querySelector('input[name=arm]:checked').value;const ch={rythme:true,pouls:true};
+      if(s1)ch[arm]=s1+'/'+d1;if(p1)ch.fc=p1;if(o1)ch.spo2=o1;
+      D.constantes.push({id:uid(),titre:'Scan du '+pad(n.getDate())+'/'+pad(n.getMonth()+1)+' à '+hm(n),champs:ch,createdAt:n.toISOString(),updatedAt:null});
+      save();closeSheet();tab='const';render();toast('Fiche enregistrée.')}})};
+
 /* ====== Fenêtres, messages, thème ====== */
 let sheetEl=null;
 function openSheet(html,bind){closeSheet();sheetEl=document.createElement('div');sheetEl.className='modal';sheetEl.innerHTML=`<div class="sheet">${html}</div>`;
@@ -478,6 +529,7 @@ setInterval(()=>{const s=active()[0];if(!s||sheetEl)return;const c=document.getE
 setInterval(checkMedReminders,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkMedReminders();if(!sheetEl)render()}});
 applyTheme();applyWidgetPunches();render();checkMedReminders();
+try{const o=window.AndroidNfc&&AndroidNfc.takeOcr&&AndroidNfc.takeOcr();if(o)setTimeout(()=>onVitalsOcr(o),400)}catch(e){}
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{const q=new URLSearchParams(location.search||location.hash.slice(1)),ub=q.get('badge');if(ub){history.replaceState(null,'',location.pathname);setTimeout(()=>onBadge(ub),300)}}catch(e){}
 try{const b=window.AndroidNfc&&AndroidNfc.pendingBadge&&AndroidNfc.pendingBadge();if(b)setTimeout(()=>onBadge(b),300)}catch(e){}
