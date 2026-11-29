@@ -120,7 +120,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--p);background:var(--c
 textarea{min-height:76px}
 .ck{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px;color:var(--tx);font-weight:500}.ck input{width:22px;height:22px;accent-color:var(--p)}
 .pbox{border:1.5px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141b2d;color:#fff;padding:12px 16px;border-radius:14px;z-index:30;max-width:90%;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast{white-space:pre-line;line-height:1.5;position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141b2d;color:#fff;padding:12px 16px;border-radius:14px;z-index:30;max-width:90%;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .fab{position:fixed;right:20px;bottom:calc(96px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;border:0;background:var(--p);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(31,79,216,.45);z-index:7}
 .fab svg{width:26px;height:26px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sg{margin:0}.sg input{position:absolute;opacity:0;pointer-events:none}.sg span{display:block;text-align:center;padding:12px;border-radius:12px;border:1.5px solid var(--bd);font-weight:700;color:var(--tx);background:var(--soft)}.sg input:checked+span{border-color:var(--p);background:var(--ibg);color:var(--p)}
@@ -186,19 +186,19 @@ function sessionsOfDay(d){const a=+new Date(d.getFullYear(),d.getMonth(),d.getDa
 
 /* ====== Actions du chrono ====== */
 function startDay(){if(active().length){toast('▶️ Ta journée est déjà en cours.');return}
-  D.sessions.push({id:uid(),jour:dk(new Date()),startTime:new Date().toISOString(),endTime:null,isActive:true,revision:0,pauses:[]});save();render();toast('▶️ Journée commencée à '+hm(new Date())+' 💪')}
-function startPause(){const s=active()[0];if(!s||curPause(s))return;s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:null,scheduled:false});s.revision++;save();render();toast('☕ Pause commencée à '+hm(new Date()))}
-function endPause(){const s=active()[0],p=curPause(s);if(!p)return;p.endTime=new Date().toISOString();s.revision++;save();render();toast('▶️ Reprise à '+hm(new Date())+' · pause de '+Math.round((new Date(p.endTime)-new Date(p.startTime))/60000)+' min')}
+  D.sessions.push({id:uid(),jour:dk(new Date()),startTime:new Date().toISOString(),endTime:null,isActive:true,revision:0,pauses:[]});save();render()}
+function startPause(){const s=active()[0];if(!s||curPause(s))return;s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:null,scheduled:false});s.revision++;save();render()}
+function endPause(){const s=active()[0],p=curPause(s);if(!p)return;p.endTime=new Date().toISOString();s.revision++;save();render()}
 function deductPause(){const s=active()[0];if(!s)return;
   openSheet(`<h3>Déduire une pause (le chrono continue)</h3><p class="mu sm">Choisis une pause de 20, 30, 45, 50 minutes ou 1 heure.</p>
   <div class="grid2">${[20,30,45,50,60].map(m=>`<button class="b sec" data-m="${m}">${m===60?'1 heure':m+' min'}</button>`).join('')}</div>
   <div style="margin-top:10px"><button class="b sec" data-x>Annuler</button></div>`,sh=>{
     sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=+b.dataset.m;
       if((Date.now()-new Date(s.startTime))/60000<pauseMin(s)+m){toast('⚠️ Les pauses dépassent le temps travaillé : corrige-les.');return}
-      s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:new Date().toISOString(),scheduled:true,deductionMinutes:m});s.revision++;save();closeSheet();render();toast('☕ Pause de '+m+' min déduite')});
+      s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:new Date().toISOString(),scheduled:true,deductionMinutes:m});s.revision++;save();closeSheet();render()});
     sh.querySelector('[data-x]').onclick=closeSheet})}
 function endDay(){const s=active()[0];if(!s)return;const p=curPause(s);
-  const finish=()=>{if(curPause(s))curPause(s).endTime=new Date().toISOString();s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render();toast('🏁 Journée terminée à '+hm(new Date())+' · ⏱️ '+dur(workedIn(s,0,Infinity)/60000)+' travaillées')};
+  const finish=()=>{if(curPause(s))curPause(s).endTime=new Date().toISOString();s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render()};
   openSheet(`<h3>Fin de journée ?</h3><p>Total travaillé : <b>${dur(workedIn(s,0,Infinity)/60000)}</b></p>${p?'<p class="alert w">Pause en cours : elle sera terminée maintenant.</p>':''}
   <div class="stack"><button class="b bad" data-ok>Terminer</button><button class="b sec" data-x>Conserver le chrono en cours</button></div>`,sh=>{
     sh.querySelector('[data-ok]').onclick=finish;sh.querySelector('[data-x]').onclick=closeSheet})}
@@ -386,7 +386,7 @@ function checkMedReminders(){const now=new Date();
 /* --- Constantes --- */
 const CF=[['taD','🩺 Tension bras droit','text','ex. 125/80'],['taG','🩺 Tension bras gauche','text','ex. 130/85'],['fc','❤️ Pouls (bpm)','number',''],['spo2','🫁 SpO2 (%)','number',''],['rythme','💓 Rythme régulier (décoche si irrégulier)','check'],['pouls','✋ Pouls bien perçu (décoche si mal perçu)','check'],['temp','🌡️ Température (°C)','number',''],['gly','🩸 Glycémie','text','ex. 1,05 g/L'],['ace','🧪 Acétone','text',''],['meta','🔬 Autres résultats','text','Résultat et unité ou lecture de la bandelette'],['notes','📝 Notes / observations','area','']];
 function vConst(){const L=[...D.constantes].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
-  return `${scanCard()}<div class="card">${L.length?'<div class="list">'+L.map(c=>{const f=c.champs;const bits=[f.taD&&'TA D '+f.taD,f.taG&&'TA G '+f.taG,f.fc&&f.fc+' bpm',f.spo2&&'SpO2 '+f.spo2+' %',f.temp&&f.temp+' °C',f.gly&&'Gly '+f.gly].filter(Boolean).join(' · ');
+  return `${scanCard()}<div class="card">${L.length?'<div class="list">'+L.map(c=>{const f=c.champs;const bits=constSummary(f).filter(x=>!x.startsWith('📝')&&!x.startsWith('🔬')).join(' · ');
     return `<div class="it" onclick="viewConst('${c.id}')"><div class="ic" style="background:#ffe9ec;color:#e0435b">${ico('heart')}</div><div class="g"><b>${esc(c.titre)}</b><div class="sm mu">${esc(bits)||'—'}</div></div></div>`}).join('')+'</div>'
   :`<div class="empty"><span>${ico('heart')}</span>Aucune fiche constante.<br>Crée ta première fiche avec +.</div>`}</div><button class="fab" onclick="editConst()">${ico('plus')}</button>`}
 function viewConst(id){const c=D.constantes.find(x=>x.id===id),f=c.champs;
@@ -398,6 +398,11 @@ function viewConst(id){const c=D.constantes.find(x=>x.id===id),f=c.champs;
     sh.querySelector('[data-x]').onclick=closeSheet;sh.querySelector('[data-e]').onclick=()=>editConst(id);
     sh.querySelector('[data-d]').onclick=()=>confirmBox('Supprimer cette fiche ?','',()=>{D.constantes=D.constantes.filter(x=>x.id!==id);save();render();toast('🗑️ Fiche supprimée.')});
     sh.querySelector('[data-sh]').onclick=()=>{const txt=sh.innerText.split('Modifier la fiche')[0].trim();if(navigator.share)navigator.share({title:c.titre,text:txt}).catch(()=>{});else{navigator.clipboard?.writeText(txt);toast('📋 Fiche copiée.')}}})}
+function constSummary(f){const p=[];
+  if(f.taD)p.push('🩺 '+f.taD+' (droit)');if(f.taG)p.push('🩺 '+f.taG+' (gauche)');
+  if(f.fc)p.push('❤️ '+f.fc+' bpm, '+(f.rythme?'régulier':'irrégulier')+', '+(f.pouls?'bien perçu':'mal perçu'));
+  if(f.spo2)p.push('🫁 '+f.spo2+' %');if(f.temp)p.push('🌡️ '+String(f.temp).replace('.',',')+' °C');if(f.gly)p.push('🩸 '+f.gly);
+  if(f.ace)p.push('🧪 '+f.ace);if(f.meta)p.push('🔬 '+f.meta);if(f.notes)p.push('📝 '+f.notes);return p}
 let constArm='taD';
 const ficheTitle=d=>pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+hm(d);
 function editConst(id,auto){const c=id?D.constantes.find(x=>x.id===id):null,f=c?c.champs:{rythme:true,pouls:true};const n=c?new Date(c.createdAt):new Date();
@@ -416,7 +421,7 @@ function editConst(id,auto){const c=id?D.constantes.find(x=>x.id===id):null,f=c?
       if(!['taD','taG','fc','spo2','temp','gly','ace','meta','notes'].some(k=>ch[k])){toast('✏️ Remplis au moins une valeur avant d\'enregistrer.');return}
       for(const k of ['taD','taG'])if(ch[k]&&!/^\d{2,3}\s*\/\s*\d{2,3}$/.test(ch[k])){toast('🩺 Écris la tension sous la forme 128/82.');return}
       if(c)Object.assign(c,{champs:ch,updatedAt:new Date().toISOString()});else D.constantes.push({id:uid(),titre:ficheTitle(n),champs:ch,createdAt:n.toISOString(),updatedAt:null});
-      save();closeSheet();tab='const';render();toast(c?'✅ Fiche modifiée.':'✅ Fiche enregistrée.')}});
+      save();closeSheet();tab='const';render();toast((c?'✅ Fiche modifiée':'✅ Fiche enregistrée')+' :\n'+constSummary(ch).join('\n'))}});
   if(auto)setTimeout(()=>AndroidNfc.scanPhoto(),150)}
 function flash(el){el.style.transition='background .6s';el.style.background='var(--okbg)';el.style.borderColor='var(--ok)';setTimeout(()=>{el.style.background='';el.style.borderColor=''},1400)}
 
@@ -431,7 +436,7 @@ function applyWidgetPunches(){try{if(!window.AndroidNfc||!AndroidNfc.takePunches
   for(const t of ts){const a=active();if(a.length>1)break;const iso=new Date(t).toISOString();
     if(!a.length){D.sessions.push({id:uid(),jour:dk(new Date(t)),startTime:iso,endTime:null,isActive:true,revision:0,pauses:[]})}
     else{const x=a[0];if(t<=+new Date(x.startTime))continue;const p=curPause(x);if(p)p.endTime=iso;x.endTime=iso;x.isActive=false;x.revision++}n++}
-  if(n){save();toast('📲 '+n+(n>1?' pointages faits':' pointage fait')+' depuis le widget, ajouté'+(n>1?'s':'')+' au planning.')}}catch(e){}}
+  if(n){save()}}catch(e){}}
 
 /* ====== Badge NFC : un passage = début, le suivant = fin ====== */
 let lastBadge=0,webNfcOn=false;
@@ -444,12 +449,12 @@ window.onBadge=function(id){id=String(id||'badge').toUpperCase();
   if(!D.badges.includes(id)){vibrate([80,80,80]);toast('🚫 Ce badge n\'est pas le tien : pointage ignoré.');return}
   lastBadge=Date.now();const a=active();
   if(a.length>1){toast('⚠️ Plusieurs journées sont restées ouvertes : termine-les dans le Chrono.');return}
-  if(!a.length){startDay();vibrate(150);toast('▶️ Journée commencée à '+hm(new Date())+' 💪');return}
+  if(!a.length){startDay();vibrate(150);return}
   const s=a[0];
   if(Date.now()-new Date(s.startTime)<15000){toast('⏳ Badge déjà passé il y a moins de 15 s : ignoré.');return}
   const p=curPause(s);if(p)p.endTime=new Date().toISOString();
   s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render();vibrate([150,100,150]);
-  toast('🏁 Journée terminée à '+hm(new Date())+' · ⏱️ '+dur(workedIn(s,0,Infinity)/60000)+' travaillées')};
+  };
 async function startWebNfc(){try{const r=new NDEFReader();await r.scan();webNfcOn=true;r.onreading=e=>onBadge(e.serialNumber);r.onreadingerror=()=>toast('😕 Badge mal lu, réessaie.');toast('📶 Lecteur prêt : approche ton badge.');render()}catch(e){toast('📵 NFC indisponible : '+(e.message||e))}}
 function badgeCard(){const native=!!window.AndroidNfc,web='NDEFReader' in window;
   const reg=D.badges.length?`<div class="status ok"><span class="dot" style="background:var(--ok)"></span><div style="flex:1">Badge enregistré <span class="mu">· ${D.badges.map(esc).join(', ')}</span></div><button class="l" onclick="forgetBadge()">Oublier</button></div>`
