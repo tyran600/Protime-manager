@@ -539,6 +539,20 @@ jobs:
                       });
                   }
 
+                  /** Ouvre directement le menu de partage d'Android (SMS, WhatsApp, e-mail…). */
+                  @JavascriptInterface
+                  public void shareText(String title, String text) {
+                      runOnUiThread(() -> {
+                          try {
+                              Intent i = new Intent(Intent.ACTION_SEND);
+                              i.setType("text/plain");
+                              i.putExtra(Intent.EXTRA_SUBJECT, title);
+                              i.putExtra(Intent.EXTRA_TEXT, text);
+                              startActivity(Intent.createChooser(i, "Partager la fiche"));
+                          } catch (Exception ignored) { }
+                      });
+                  }
+
                   @JavascriptInterface
                   public void scanPhoto() {
                       runOnUiThread(MainActivity.this::takePhoto);

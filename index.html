@@ -394,10 +394,15 @@ function viewConst(id){const c=D.constantes.find(x=>x.id===id),f=c.champs;
   openSheet(`<h3>${esc(c.titre)}</h3><p class="mu sm">${new Date(c.createdAt).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}</p>
   ${row('TA bras droit :',f.taD)}${row('TA bras gauche :',f.taG)}${row('Fréquence :',f.fc&&f.fc+' bpm')}${row('Rythme :',f.fc?(f.rythme?'régulier':'irrégulier'):'')}${row('Pouls :',f.fc?(f.pouls?'Bien perçu':'Pouls mal perçu'):'')}
   ${row('SpO2 :',f.spo2&&f.spo2+' %')}${row('Température :',f.temp&&f.temp+' °C')}${row('Glycémie :',f.gly)}${row('Acétone :',f.ace)}${row('Métabolique / autres :',f.meta)}${f.notes?`<label>Notes / Observations</label><p style="white-space:pre-wrap;margin:0">${esc(f.notes)}</p>`:''}
-  <div class="stack" style="margin-top:14px"><button class="b" data-e>Modifier la fiche</button><button class="b sec" data-sh>Partager</button><button class="b bad" data-d>Supprimer</button><button class="b sec" data-x>Fermer</button></div>`,sh=>{
+  <div class="stack" style="margin-top:14px"><button class="b" data-e>Modifier la fiche</button><button class="b" data-sh>📤 Partager</button><button class="b bad" data-d>Supprimer</button><button class="b sec" data-x>Fermer</button></div>`,sh=>{
     sh.querySelector('[data-x]').onclick=closeSheet;sh.querySelector('[data-e]').onclick=()=>editConst(id);
     sh.querySelector('[data-d]').onclick=()=>confirmBox('Supprimer cette fiche ?','',()=>{D.constantes=D.constantes.filter(x=>x.id!==id);save();render();toast('🗑️ Fiche supprimée.')});
-    sh.querySelector('[data-sh]').onclick=()=>{const txt=sh.innerText.split('Modifier la fiche')[0].trim();if(navigator.share)navigator.share({title:c.titre,text:txt}).catch(()=>{});else{navigator.clipboard?.writeText(txt);toast('📋 Fiche copiée.')}}})}
+    sh.querySelector('[data-sh]').onclick=()=>shareConst(c)})}
+function shareConst(c){const d=new Date(c.createdAt),title='🩺 Constantes du '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' à '+hm(d);
+  const txt=title+'\n'+constSummary(c.champs).join('\n');
+  if(window.AndroidNfc&&AndroidNfc.shareText)AndroidNfc.shareText(title,txt);
+  else if(navigator.share)navigator.share({title,text:txt}).catch(()=>{});
+  else{navigator.clipboard?.writeText(txt);toast('📋 Fiche copiée.')}}
 function constSummary(f){const p=[];
   if(f.taD)p.push('🩺 '+f.taD+' (droit)');if(f.taG)p.push('🩺 '+f.taG+' (gauche)');
   if(f.fc)p.push('❤️ '+f.fc+' bpm, '+(f.rythme?'régulier':'irrégulier')+', '+(f.pouls?'bien perçu':'mal perçu'));
