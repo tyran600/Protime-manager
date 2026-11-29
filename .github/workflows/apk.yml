@@ -75,8 +75,8 @@ jobs:
                   applicationId "com.protimemanager.app"
                   minSdk 24
                   targetSdk 35
-                  versionCode 6
-                  versionName "3.1"
+                  versionCode 7
+                  versionName "3.2"
               }
 
               buildTypes {
@@ -542,6 +542,24 @@ jobs:
                   v.setTextViewText(R.id.w_week, fmt(wk));
                   v.setTextViewText(R.id.w_supp, "+" + fmt(Math.max(0, sup)));
 
+                  long el = SystemClock.elapsedRealtime();
+                  if (state) {
+                      // compteurs en direct (H:MM:SS)
+                      v.setChronometer(R.id.w_day_live, el - (long) (day * 60000), null, true);
+                      v.setChronometer(R.id.w_week_live, el - (long) (wk * 60000), null, true);
+                      v.setViewVisibility(R.id.w_day_live, View.VISIBLE);
+                      v.setViewVisibility(R.id.w_week_live, View.VISIBLE);
+                      v.setViewVisibility(R.id.w_day, View.GONE);
+                      v.setViewVisibility(R.id.w_week, View.GONE);
+                  } else {
+                      v.setChronometer(R.id.w_day_live, el, null, false);
+                      v.setChronometer(R.id.w_week_live, el, null, false);
+                      v.setViewVisibility(R.id.w_day_live, View.GONE);
+                      v.setViewVisibility(R.id.w_week_live, View.GONE);
+                      v.setViewVisibility(R.id.w_day, View.VISIBLE);
+                      v.setViewVisibility(R.id.w_week, View.VISIBLE);
+                  }
+
                   if (state) {
                       v.setTextViewText(R.id.w_state, "En service depuis " + hm(curStart) + " ·");
                       v.setChronometer(R.id.w_chrono, SystemClock.elapsedRealtime() - Math.max(0, now - curStart), null, true);
@@ -653,6 +671,9 @@ jobs:
                       <TextView android:id="@+id/w_day" android:layout_width="wrap_content"
                           android:layout_height="wrap_content" android:text="0h00"
                           android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
+                      <Chronometer android:id="@+id/w_day_live" android:layout_width="wrap_content"
+                          android:layout_height="wrap_content" android:visibility="gone"
+                          android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
                       <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                           android:text="Aujourd'hui" android:textColor="#C9D8FF" android:textSize="11sp" />
                   </LinearLayout>
@@ -661,6 +682,9 @@ jobs:
                       android:layout_weight="1" android:orientation="vertical" android:gravity="center">
                       <TextView android:id="@+id/w_week" android:layout_width="wrap_content"
                           android:layout_height="wrap_content" android:text="0h00"
+                          android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
+                      <Chronometer android:id="@+id/w_week_live" android:layout_width="wrap_content"
+                          android:layout_height="wrap_content" android:visibility="gone"
                           android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
                       <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                           android:text="Semaine" android:textColor="#C9D8FF" android:textSize="11sp" />
