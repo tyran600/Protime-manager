@@ -125,6 +125,16 @@ textarea{min-height:76px}
 .fab{position:fixed;right:20px;bottom:calc(96px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;border:0;background:var(--p);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(31,79,216,.45);z-index:7}
 .fab svg{width:26px;height:26px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sg{margin:0}.sg input{position:absolute;opacity:0;pointer-events:none}.sg span{display:block;text-align:center;padding:12px;border-radius:12px;border:1.5px solid var(--bd);font-weight:700;color:var(--tx);background:var(--soft)}.sg input:checked+span{border-color:var(--p);background:var(--ibg);color:var(--p)}
+.pal.hs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pal.hs::-webkit-scrollbar{display:none}.pal.hs button{flex:none;white-space:nowrap}
+.srch{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:4px 14px;box-shadow:var(--sh);color:var(--mu)}
+.srch input{border:0;background:transparent;padding:12px 0;box-shadow:none}.srch input:focus{background:transparent}
+.adr .acat{font-size:12px;font-weight:800;letter-spacing:.01em}.adr .anom{font-size:17px;font-weight:800;margin:2px 0}
+.codes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.code{display:flex;flex-direction:column;padding:7px 12px;border-radius:12px;background:var(--soft);border:1.5px dashed var(--bd)}
+.code small{font-size:11px;color:var(--mu);font-weight:700}.code b{font-size:18px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.catg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.catg button{border:1.5px solid var(--bd);background:var(--soft);border-radius:12px;padding:8px 2px;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--tx)}
+.catg button span{font-size:10px;font-weight:700;line-height:1.1;text-align:center}.catg button.on{border-color:var(--p);background:var(--ibg)}
 .kv{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;border-bottom:1px dashed var(--bd)}.kv:last-child{border-bottom:0}
 .empty{text-align:center;padding:26px 10px;color:var(--mu)}
 .empty span{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--ibg);color:var(--p);margin:0 auto 10px}
@@ -144,7 +154,7 @@ const TYPES={Matin:'#f59e0b','Après-midi':'#ec4899',Journée:'#10b981',Nuit:'#6
 let WEEK_TARGET=35*60; // objectif hebdo (réglable)
 let D=load();WEEK_TARGET=D.target||35*60;
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return Object.assign(base(),d)}catch(e){}return base()}
-function base(){return{shifts:{},sessions:[],medications:[],constantes:[],notified:{},theme:'light',badges:[]}}
+function base(){return{shifts:{},sessions:[],medications:[],adresses:[],constantes:[],notified:{},theme:'light',badges:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch(e){toast('❌ Enregistrement impossible, réessaie.');return false}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -234,16 +244,16 @@ play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',stop:'<rect x="6" y="6" w
 pause:'<path d="M8 5v14M16 5v14"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',
 nfc:'<path d="M6 8.5a7 7 0 0 1 0 7M9.5 6a11 11 0 0 1 0 12M13 3.5a15 15 0 0 1 0 17"/>',
 left:'<path d="M15 18l-6-6 6-6"/>',right:'<path d="M9 18l6-6-6-6"/>',week:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
-list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'};
+list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',nav:'<path d="M3 11l18-8-8 18-2-8z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M14 9l2 2"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'};
 const ico=(n,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24">${IC[n]||''}</svg>`;
 
 /* ====== Écrans ====== */
-const TABS=[['home','home','Accueil'],['planning','cal','Planning'],['chrono','clock','Chrono'],['meds','pill','Médicaments'],['const','heart','Constantes']];
+const TABS=[['home','home','Accueil'],['planning','cal','Planning'],['chrono','clock','Chrono'],['adr','pin','Adresses'],['const','heart','Constantes']];
 let tab='home',calMonth=new Date(),selType='Matin',chronoDay=new Date();
 function go(t){tab=t;render();scrollTo(0,0)}
 function renderNav(){document.getElementById('nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${ico(i)}${l}</button>`).join('')}
 function render(){renderNav();document.getElementById('ttl').textContent=tab==='home'?'ProTimeManager':TABS.find(t=>t[0]===tab)[2];document.getElementById('hsub').textContent=longDate(new Date());
-  document.getElementById('main').innerHTML=({home:vHome,planning:vPlanning,chrono:vChrono,meds:vMeds,const:vConst})[tab]();
+  document.getElementById('main').innerHTML=({home:vHome,planning:vPlanning,chrono:vChrono,adr:vAdr,const:vConst})[tab]();
   if(tab==='planning')bindCal();publishWidget()}
 
 function statsRow(){const t=new Date(),dt=dayTotal(t)/60000,wt=weekTotal(t)/60000,sup=wt-WEEK_TARGET;
@@ -256,13 +266,13 @@ function weekCard(){const wt=weekTotal(new Date())/60000,pct=Math.min(100,wt/WEE
   <div style="flex:1"><div class="mu sm" style="font-weight:600">Progression de la semaine</div><div style="font-size:20px;font-weight:800">${dur(wt)} <span class="mu" style="font-size:14px;font-weight:600">/ ${dur(WEEK_TARGET)}</span></div>
   <div class="sm" style="margin-top:2px;${sup>0?'color:var(--warn);font-weight:700':''}" class="mu">${sup>0?'Heures supp : +'+dur(sup):'Reste '+dur(-sup)+' à faire'}</div></div></div>`}
 function vHome(){const t=new Date(),sh=D.shifts[dk(t)];
-  return medAlerts()+`${sh?`<div class="status" style="background:${TYPES[sh]}22"><span class="dot" style="background:${TYPES[sh]}"></span>Aujourd'hui : <b>${sh}</b></div>`:''}
+  return `${sh?`<div class="status" style="background:${TYPES[sh]}22"><span class="dot" style="background:${TYPES[sh]}"></span>Aujourd'hui : <b>${sh}</b></div>`:''}
   ${workControls()}
   ${statsRow()}
   ${weekCard()}
   <div class="st">Accès rapide</div>
   <div class="tiles"><button class="tile" onclick="go('planning')"><span>${ico('cal')}</span>Planning</button><button class="tile" onclick="go('chrono')"><span>${ico('list')}</span>Sessions</button>
-  <button class="tile" onclick="go('meds')"><span>${ico('pill')}</span>Médocs</button><button class="tile" onclick="editConst()"><span>${ico('heart')}</span>Constantes</button></div>
+  <button class="tile" onclick="go('adr')"><span>${ico('pin')}</span>Adresses</button><button class="tile" onclick="editConst()"><span>${ico('heart')}</span>Constantes</button></div>
   <div class="st">Pointage par badge</div>
   ${badgeCard()}`}
 
@@ -529,15 +539,66 @@ window.onVitalsOcr=function(payload){let o;try{o=typeof payload==='string'?JSON.
   toast(parts.length?'📷 Lu : '+parts.join(' · ')+' — vérifie puis enregistre ✅':'🤔 Rien de lisible sur la photo. Reprends-la bien en face, sans reflet, ou remplis à la main.')};
 
 
+
+/* ====== Adresses fréquentes (avec codes, liées à Google Maps) ====== */
+const CATS={hopital:['🏥','Hôpital','#e0435b'],ehpad:['🏠','EHPAD','#e98a00'],residence:['🏘️','Résidence senior','#7c5cff'],clinique:['⚕️','Clinique','#12935a'],autre:['📍','Autre','#64748b']};
+const CODE_LBL=['Digicode','Portail','Porte','Interphone','Ascenseur','Badge','Boîte à clés','Parking'];
+let adrCat='',adrQ='';
+const normTxt=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function mapsUrl(a){return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(a.adresse)}
+function goMaps(id){const a=D.adresses.find(x=>x.id===id);if(!a)return;a.uses=(a.uses||0)+1;a.lastUse=Date.now();save();
+  const u=mapsUrl(a);if(window.AndroidNfc&&AndroidNfc.openUrl)AndroidNfc.openUrl(u);else window.open(u,'_blank')}
+function adrList(){const q=normTxt(adrQ);
+  return D.adresses.filter(a=>(!adrCat||a.cat===adrCat)&&(!q||normTxt(a.nom+' '+a.adresse+' '+(a.note||'')).includes(q)))
+    .sort((a,b)=>(b.uses||0)-(a.uses||0)||a.nom.localeCompare(b.nom))}
+function adrItems(){const L=adrList();
+  if(!D.adresses.length)return `<div class="card"><div class="empty"><span>${ico('pin')}</span>Aucune adresse enregistrée.<br>Ajoute ta première adresse avec +.</div></div>`;
+  if(!L.length)return `<div class="card"><div class="empty"><span>${ico('search')}</span>Aucune adresse ne correspond.</div></div>`;
+  return L.map(a=>{const c=CATS[a.cat]||CATS.autre;return `<div class="card adr">
+    <div class="between" style="align-items:flex-start"><div style="min-width:0"><div class="acat" style="color:${c[2]}">${c[0]} ${c[1]}</div><div class="anom">${esc(a.nom)}</div><div class="sm mu">${esc(a.adresse)}</div></div>
+    <button class="l" onclick="editAdr('${a.id}')">✏️</button></div>
+    ${(a.codes||[]).length?`<div class="codes">${a.codes.map(k=>`<span class="code"><small>${esc(k.l||'Code')}</small><b>${esc(k.v)}</b></span>`).join('')}</div>`:''}
+    ${a.note?`<div class="sm mu" style="margin-top:8px;white-space:pre-wrap">📝 ${esc(a.note)}</div>`:''}
+    <button class="b" style="margin-top:12px" onclick="goMaps('${a.id}')">${ico('nav')} Y aller avec Maps</button></div>`}).join('')}
+function vAdr(){const cnt=k=>D.adresses.filter(a=>a.cat===k).length;
+  return `<div class="srch">${ico('search')}<input id="adrq" placeholder="Rechercher un nom, une rue, une ville…" value="${esc(adrQ)}"></div>
+  <div class="pal hs" style="margin:10px -14px 12px;padding:4px 14px"><button class="${adrCat===''?'sel':''}" style="background:#1f4fd8" onclick="adrCat='';render()">Toutes ${D.adresses.length}</button>
+  ${Object.entries(CATS).map(([k,c])=>`<button class="${adrCat===k?'sel':''}" style="background:${c[2]}" onclick="adrCat='${k}';render()">${c[0]} ${c[1]} ${cnt(k)}</button>`).join('')}</div>
+  <div id="adrl">${adrItems()}</div><button class="fab" onclick="editAdr()">${ico('plus')}</button>`}
+document.addEventListener('input',e=>{if(e.target.id==='adrq'){adrQ=e.target.value;const l=document.getElementById('adrl');if(l)l.innerHTML=adrItems()}});
+function editAdr(id){const a=id?D.adresses.find(x=>x.id===id):null;let codes=a?JSON.parse(JSON.stringify(a.codes||[])):[{l:'Digicode',v:''}];let cat=a?a.cat:(adrCat||'hopital');
+  const codeRows=()=>codes.map((k,i)=>`<div class="row" style="margin-top:8px"><input list="codelbl" data-cl="${i}" value="${esc(k.l)}" placeholder="Libellé" style="flex:0 0 42%"><input data-cv="${i}" value="${esc(k.v)}" placeholder="Code"><button class="l" data-cd="${i}" style="flex:0 0 auto;color:var(--bad)">✕</button></div>`).join('');
+  const html=()=>`<h3>📍 ${a?'Modifier l\'adresse':'Nouvelle adresse'}</h3>
+  <label>Catégorie</label><div class="catg">${Object.entries(CATS).map(([k,c])=>`<button type="button" class="${cat===k?'on':''}" data-cat="${k}">${c[0]}<span>${c[1]}</span></button>`).join('')}</div>
+  <label>Nom *</label><input id="an" value="${esc(a?.nom)}" placeholder="ex. CHU Trousseau – urgences">
+  <label>Adresse *</label><textarea id="aa" style="min-height:60px" placeholder="N°, rue, code postal, ville">${esc(a?.adresse)}</textarea>
+  <label>🔑 Codes d'accès</label><datalist id="codelbl">${CODE_LBL.map(x=>`<option value="${x}">`).join('')}</datalist><div id="cr">${codeRows()}</div>
+  <button class="b sec" style="margin-top:8px" data-ca>${ico('plus')} Ajouter un code</button>
+  <label>📝 Note (étage, accès, service…)</label><textarea id="ao">${esc(a?.note)}</textarea>
+  <div class="stack" style="margin-top:14px"><button class="b" data-sv>💾 Enregistrer</button>${a?'<button class="b sec" data-del style="color:var(--bad)">🗑️ Supprimer</button>':''}<button class="b sec" data-x>Annuler</button></div>`;
+  const read=sh=>{sh.querySelectorAll('[data-cl]').forEach(i=>codes[i.dataset.cl].l=i.value.trim());sh.querySelectorAll('[data-cv]').forEach(i=>codes[i.dataset.cv].v=i.value.trim())};
+  const bind=sh=>{
+    sh.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;sh.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x===b))});
+    const rebind=()=>{sh.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{read(sh);codes.splice(+b.dataset.cd,1);sh.querySelector('#cr').innerHTML=codeRows();rebind()})};rebind();
+    sh.querySelector('[data-ca]').onclick=()=>{read(sh);codes.push({l:'',v:''});sh.querySelector('#cr').innerHTML=codeRows();rebind();const ins=sh.querySelectorAll('[data-cl]');ins[ins.length-1].focus()};
+    sh.querySelector('[data-x]').onclick=closeSheet;
+    const del=sh.querySelector('[data-del]');if(del)del.onclick=()=>confirmBox('Supprimer cette adresse ?',a.nom,()=>{D.adresses=D.adresses.filter(x=>x.id!==a.id);save();render();toast('🗑️ Adresse supprimée.')});
+    sh.querySelector('[data-sv]').onclick=()=>{read(sh);const nom=sh.querySelector('#an').value.trim(),adresse=sh.querySelector('#aa').value.trim().replace(/\s*\n\s*/g,', ');
+      if(!nom){toast('✏️ Indique le nom du lieu.');return}if(!adresse){toast('📍 Indique l\'adresse.');return}
+      const o={nom,adresse,cat,codes:codes.filter(k=>k.v),note:sh.querySelector('#ao').value.trim()};
+      if(a)Object.assign(a,o);else D.adresses.push({id:uid(),uses:0,...o});
+      save();closeSheet();tab='adr';render();toast(a?'✅ Adresse modifiée.':'✅ Adresse ajoutée.')}};
+  openSheet(html(),bind)}
+
 /* ====== Réglages, sauvegarde et restauration ====== */
 function parseTarget(v){v=String(v).trim().replace(',','.');let m=v.match(/^(\d{1,2})\s*[h:]\s*(\d{0,2})$/i);if(m)return (+m[1])*60+(+(m[2]||0));
   if(/^\d{1,2}(\.\d+)?$/.test(v))return Math.round(parseFloat(v)*60);return null}
-function openSettings(){const nb={s:D.sessions.length,c:D.constantes.length,m:D.medications.length};const nat=!!(window.AndroidNfc&&AndroidNfc.exportBackup);
+function openSettings(){const nb={s:D.sessions.length,c:D.constantes.length,a:(D.adresses||[]).length};const nat=!!(window.AndroidNfc&&AndroidNfc.exportBackup);
   openSheet(`<h3>⚙️ Réglages</h3>
   <label>🎯 Objectif d'heures par semaine</label><div class="row"><input id="tgt" inputmode="decimal" value="${dur(WEEK_TARGET)}" placeholder="ex. 35h ou 39h30"><button class="b" style="flex:0 0 120px" data-tg>Valider</button></div>
   <p class="sm mu" style="margin:6px 2px 0">Sert à calculer la progression et les heures supp.</p>
   <h2 class="st" style="margin:20px 0 8px">💾 Sauvegarde de tes données</h2>
-  <div class="status">📦 ${nb.s} session(s) · ${nb.c} fiche(s) de constantes · ${nb.m} médicament(s)</div>
+  <div class="status">📦 ${nb.s} session(s) · ${nb.c} fiche(s) de constantes · ${nb.a} adresse(s)</div>
   <p class="sm mu" style="margin:6px 2px 10px">Désinstaller l'appli efface tout : fais une sauvegarde avant, puis restaure-la après la réinstallation.</p>
   ${nat?`<div class="stack"><button class="b" data-ex>📤 Sauvegarder (fichier)</button><button class="b sec" data-im>📥 Restaurer une sauvegarde</button></div>`
   :`<div class="stack"><button class="b" data-cp>📋 Copier la sauvegarde</button></div>`}
@@ -551,7 +612,7 @@ function openSettings(){const nb={s:D.sessions.length,c:D.constantes.length,m:D.
 window.onImportData=function(text){let o;try{o=JSON.parse(text)}catch(e){toast('❌ Ce fichier n\'est pas une sauvegarde ProTimeManager.');return}
   const d=o&&o.app==='ProTimeManager'?o.data:o;if(!d||!Array.isArray(d.sessions)||!Array.isArray(d.constantes)){toast('❌ Ce fichier n\'est pas une sauvegarde ProTimeManager.');return}
   const when=o.savedAt?new Date(o.savedAt):null;
-  confirmBox('📥 Restaurer cette sauvegarde ?',`${when?'Sauvegarde du '+longDate(when)+' à '+hm(when)+'. ':''}${d.sessions.length} session(s), ${d.constantes.length} fiche(s), ${(d.medications||[]).length} médicament(s). Les données actuelles seront remplacées.`,()=>{
+  confirmBox('📥 Restaurer cette sauvegarde ?',`${when?'Sauvegarde du '+longDate(when)+' à '+hm(when)+'. ':''}${d.sessions.length} session(s), ${d.constantes.length} fiche(s), ${(d.adresses||[]).length} adresse(s). Les données actuelles seront remplacées.`,()=>{
     D=Object.assign(base(),d);WEEK_TARGET=D.target||35*60;save();applyTheme();tab='home';render();toast('✅ Sauvegarde restaurée.')},'Restaurer')};
 
 /* ====== Fenêtres, messages, thème ====== */
@@ -569,9 +630,9 @@ document.getElementById('thm').onclick=()=>{D.theme=D.theme==='dark'?'light':'da
 setInterval(()=>{const s=active()[0];if(!s||sheetEl)return;const c=document.getElementById('clk');if(c)c.textContent=durS(workedIn(s,0,Infinity));
   const p=curPause(s),pc=document.getElementById('pclk');if(p&&pc)pc.textContent=durS(Date.now()-new Date(p.startTime));
   const dt=document.getElementById('dt');if(dt)dt.textContent=dur(dayTotal(new Date())/60000);const wk=document.getElementById('wk');if(wk)wk.textContent=dur(weekTotal(new Date())/60000)},1000);
-setInterval(checkMedReminders,60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkMedReminders();if(!sheetEl)render()}});
-applyTheme();applyWidgetPunches();render();checkMedReminders();
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!sheetEl)render()}});
+applyTheme();applyWidgetPunches();render();
 try{const t=window.AndroidNfc&&AndroidNfc.takeImport&&AndroidNfc.takeImport();if(t!==null&&t!==undefined&&t!=='')setTimeout(()=>onImportData(t),500)}catch(e){}
 try{const o=window.AndroidNfc&&AndroidNfc.takeOcr&&AndroidNfc.takeOcr();if(o)setTimeout(()=>onVitalsOcr(o),400)}catch(e){}
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
