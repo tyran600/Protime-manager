@@ -75,8 +75,8 @@ jobs:
                   applicationId "com.protimemanager.app"
                   minSdk 24
                   targetSdk 35
-                  versionCode 5
-                  versionName "3.0"
+                  versionCode 6
+                  versionName "3.1"
               }
 
               buildTypes {
@@ -449,17 +449,20 @@ jobs:
               public void onReceive(Context c, Intent i) {
                   super.onReceive(c, i);
                   if (ACTION_PUNCH.equals(i.getAction())) {
-                      addPunch(c, System.currentTimeMillis());
-                      vibrate(c);
+                      long now = System.currentTimeMillis();
+                      // un 2e appui dans les 5 secondes est ignoré (évite début + fin immédiate)
+                      if (addPunch(c, now)) vibrate(c);
                       updateAll(c);
                   }
               }
 
-              static synchronized void addPunch(Context c, long t) {
+              static synchronized boolean addPunch(Context c, long t) {
                   SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  if (t - p.getLong("lastPunchAt", 0) < 5000) return false;
                   String s = p.getString("punches", "");
                   s = s.isEmpty() ? String.valueOf(t) : s + "," + t;
-                  p.edit().putString("punches", s).commit();
+                  p.edit().putString("punches", s).putLong("lastPunchAt", t).commit();
+                  return true;
               }
 
               static synchronized String takePunches(Context c) {
@@ -508,12 +511,16 @@ jobs:
                   // rejoue les pointages faits depuis le widget
                   double extra = 0;
                   int pending = 0;
+                  long lastT = 0;
+                  boolean lastWasStart = false;
                   String ps = p.getString("punches", "");
                   if (!ps.isEmpty()) {
                       for (String x : ps.split(",")) {
                           long t;
                           try { t = Long.parseLong(x.trim()); } catch (Exception e) { continue; }
                           pending++;
+                          lastT = t;
+                          lastWasStart = !state;
                           if (state) {
                               extra += (t - seg) / 60000.0;
                               state = false;
@@ -551,7 +558,8 @@ jobs:
                       v.setTextColor(R.id.w_btn, Color.parseColor("#1F4FD8"));
                   }
                   v.setTextViewText(R.id.w_note, pending > 0
-                          ? pending + " pointage(s) en attente · ouvre l'appli pour le détail"
+                          ? (lastWasStart ? "✅ Début pointé à " : "🏁 Fin pointée à ") + hm(lastT)
+                              + " · ouvre l'appli pour l'enregistrer"
                           : "Touche ici pour ouvrir l'appli");
 
                   int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
