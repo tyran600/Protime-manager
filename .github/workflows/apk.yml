@@ -447,15 +447,16 @@ jobs:
                       deliverOcr(null, "Photo introuvable.");
                       return;
                   }
-                  try {
-                      InputImage img = InputImage.fromFilePath(this, uri);
-                      TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-                              .process(img)
-                              .addOnSuccessListener(text -> deliverOcr(toJson(text), null))
-                              .addOnFailureListener(e -> deliverOcr(null, "Lecture impossible : " + e.getMessage()));
-                  } catch (Exception e) {
-                      deliverOcr(null, "Lecture de la photo impossible.");
-                  }
+                  final Uri photo = uri;
+                  if (pageLoaded) web.evaluateJavascript("try{toast('🔎 Lecture de la photo…')}catch(e){}", null);
+                  // plusieurs lectures de la photo, en arrière-plan
+                  new Thread(() -> {
+                      try {
+                          deliverOcrPasses(OcrPasses.run(this, photo));
+                      } catch (Exception e) {
+                          deliverOcr(null, "Lecture de la photo impossible.");
+                      }
+                  }).start();
               }
 
               /** Lignes lues avec leur position, pour que la page devine les valeurs. */
@@ -475,6 +476,24 @@ jobs:
                       }
                   } catch (Exception ignored) { }
                   return arr.toString();
+              }
+
+              private void deliverOcrPasses(String passesJson) {
+                  String payload;
+                  try {
+                      JSONObject o = new JSONObject(passesJson);
+                      o.put("lines", new JSONArray());
+                      o.put("err", "");
+                      payload = o.toString();
+                  } catch (Exception e) {
+                      payload = "{\"lines\":[],\"err\":\"erreur\"}";
+                  }
+                  if (pageLoaded) {
+                      final String js = "try{window.onVitalsOcr&&onVitalsOcr(" + JSONObject.quote(payload) + ")}catch(e){}";
+                      web.post(() -> web.evaluateJavascript(js, null));
+                  } else {
+                      pendingOcr = payload;
+                  }
               }
 
               private void deliverOcr(String json, String err) {
@@ -1066,6 +1085,192 @@ jobs:
 
               @Override
               public void onInterrupt() { }
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/java/com/protimemanager/app/OcrPasses.java')"
+          cat > 'android/app/src/main/java/com/protimemanager/app/OcrPasses.java' <<'EOF_PTM'
+          package com.protimemanager.app;
+
+          import android.content.Context;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.graphics.Matrix;
+          import android.graphics.Rect;
+          import android.media.ExifInterface;
+          import android.net.Uri;
+
+          import com.google.android.gms.tasks.Tasks;
+          import com.google.mlkit.vision.common.InputImage;
+          import com.google.mlkit.vision.text.Text;
+          import com.google.mlkit.vision.text.TextRecognition;
+          import com.google.mlkit.vision.text.TextRecognizer;
+          import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.io.InputStream;
+
+          /**
+           * Lit la photo plusieurs fois avec des traitements différents (contraste,
+           * noir et blanc, inversé, rotations) pour mieux reconnaître les écrans
+           * LCD des tensiomètres et oxymètres. À appeler hors du fil principal.
+           */
+          final class OcrPasses {
+
+              private OcrPasses() { }
+
+              static String run(Context c, Uri uri) throws Exception {
+                  Bitmap src = load(c, uri, 2000);
+                  if (src == null) throw new Exception("photo illisible");
+                  TextRecognizer rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+                  JSONArray passes = new JSONArray();
+                  try {
+                      Bitmap gray = contrast(src);
+                      Bitmap bin = otsu(gray, false);
+                      Bitmap inv = otsu(gray, true);
+                      int digits = 0;
+                      digits += add(passes, rec, "contraste", gray);
+                      digits += add(passes, rec, "original", src);
+                      digits += add(passes, rec, "noir-blanc", bin);
+                      digits += add(passes, rec, "inverse", inv);
+                      if (digits < 3) { // presque rien trouvé : la photo est peut-être tournée
+                          add(passes, rec, "rot90", rotate(gray, 90));
+                          add(passes, rec, "rot270", rotate(gray, 270));
+                          add(passes, rec, "rot180", rotate(gray, 180));
+                      }
+                  } finally {
+                      rec.close();
+                  }
+                  JSONObject o = new JSONObject();
+                  o.put("passes", passes);
+                  return o.toString();
+              }
+
+              /** Lit une version de l'image ; renvoie le nombre de nombres de 2-3 chiffres trouvés. */
+              private static int add(JSONArray passes, TextRecognizer rec, String name, Bitmap b) {
+                  try {
+                      Text t = Tasks.await(rec.process(InputImage.fromBitmap(b, 0)));
+                      JSONArray lines = new JSONArray();
+                      int n = 0;
+                      for (Text.TextBlock bl : t.getTextBlocks()) {
+                          for (Text.Line l : bl.getLines()) {
+                              Rect r = l.getBoundingBox();
+                              JSONObject o = new JSONObject();
+                              o.put("t", l.getText());
+                              o.put("x", r == null ? 0 : r.left);
+                              o.put("y", r == null ? 0 : r.top);
+                              o.put("h", r == null ? 0 : r.height());
+                              lines.put(o);
+                              n += l.getText().replaceAll("[^0-9]+", " ").trim().split("\\s+").length;
+                          }
+                      }
+                      JSONObject p = new JSONObject();
+                      p.put("name", name);
+                      p.put("lines", lines);
+                      passes.put(p);
+                      return n;
+                  } catch (Exception e) {
+                      return 0;
+                  }
+              }
+
+              private static Bitmap load(Context c, Uri uri, int maxSide) throws Exception {
+                  BitmapFactory.Options o = new BitmapFactory.Options();
+                  o.inJustDecodeBounds = true;
+                  try (InputStream in = c.getContentResolver().openInputStream(uri)) {
+                      BitmapFactory.decodeStream(in, null, o);
+                  }
+                  int s = 1;
+                  while (Math.max(o.outWidth, o.outHeight) / (s * 2) >= maxSide) s *= 2;
+                  BitmapFactory.Options o2 = new BitmapFactory.Options();
+                  o2.inSampleSize = s;
+                  Bitmap b;
+                  try (InputStream in = c.getContentResolver().openInputStream(uri)) {
+                      b = BitmapFactory.decodeStream(in, null, o2);
+                  }
+                  if (b == null) return null;
+                  int rot = 0;
+                  try (InputStream in = c.getContentResolver().openInputStream(uri)) {
+                      int ori = new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+                      if (ori == ExifInterface.ORIENTATION_ROTATE_90) rot = 90;
+                      else if (ori == ExifInterface.ORIENTATION_ROTATE_180) rot = 180;
+                      else if (ori == ExifInterface.ORIENTATION_ROTATE_270) rot = 270;
+                  } catch (Exception ignored) { }
+                  if (rot != 0) b = rotate(b, rot);
+                  int max = Math.max(b.getWidth(), b.getHeight());
+                  if (max > maxSide) {
+                      float k = maxSide / (float) max;
+                      b = Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * k), Math.round(b.getHeight() * k), true);
+                  }
+                  return b;
+              }
+
+              private static Bitmap rotate(Bitmap b, int deg) {
+                  Matrix m = new Matrix();
+                  m.postRotate(deg);
+                  return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+              }
+
+              /** Niveaux de gris avec étirement du contraste (2 % - 98 %). */
+              private static Bitmap contrast(Bitmap b) {
+                  int w = b.getWidth(), h = b.getHeight(), n = w * h;
+                  int[] px = new int[n];
+                  b.getPixels(px, 0, w, 0, 0, w, h);
+                  int[] hist = new int[256];
+                  int[] g = new int[n];
+                  for (int i = 0; i < n; i++) {
+                      int p = px[i];
+                      int v = (((p >> 16) & 255) * 299 + ((p >> 8) & 255) * 587 + (p & 255) * 114) / 1000;
+                      g[i] = v;
+                      hist[v]++;
+                  }
+                  int lo = 0, hi = 255, acc = 0;
+                  for (int i = 0; i < 256; i++) { acc += hist[i]; if (acc > n * 0.02) { lo = i; break; } }
+                  acc = 0;
+                  for (int i = 255; i >= 0; i--) { acc += hist[i]; if (acc > n * 0.02) { hi = i; break; } }
+                  int span = Math.max(1, hi - lo);
+                  for (int i = 0; i < n; i++) {
+                      int v = (g[i] - lo) * 255 / span;
+                      v = v < 0 ? 0 : (v > 255 ? 255 : v);
+                      px[i] = 0xFF000000 | (v << 16) | (v << 8) | v;
+                  }
+                  Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                  out.setPixels(px, 0, w, 0, 0, w, h);
+                  return out;
+              }
+
+              /** Noir et blanc avec seuil automatique (méthode d'Otsu), éventuellement inversé. */
+              private static Bitmap otsu(Bitmap gray, boolean invert) {
+                  int w = gray.getWidth(), h = gray.getHeight(), n = w * h;
+                  int[] px = new int[n];
+                  gray.getPixels(px, 0, w, 0, 0, w, h);
+                  int[] hist = new int[256];
+                  for (int i = 0; i < n; i++) hist[px[i] & 255]++;
+                  long sum = 0;
+                  for (int i = 0; i < 256; i++) sum += (long) i * hist[i];
+                  long sumB = 0;
+                  int wB = 0, thr = 128;
+                  double best = -1;
+                  for (int t = 0; t < 256; t++) {
+                      wB += hist[t];
+                      if (wB == 0) continue;
+                      int wF = n - wB;
+                      if (wF == 0) break;
+                      sumB += (long) t * hist[t];
+                      double mB = sumB / (double) wB, mF = (sum - sumB) / (double) wF;
+                      double between = (double) wB * wF * (mB - mF) * (mB - mF);
+                      if (between > best) { best = between; thr = t; }
+                  }
+                  for (int i = 0; i < n; i++) {
+                      boolean dark = (px[i] & 255) <= thr;
+                      boolean black = invert ? !dark : dark;
+                      px[i] = black ? 0xFF000000 : 0xFFFFFFFF;
+                  }
+                  Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                  out.setPixels(px, 0, w, 0, 0, w, h);
+                  return out;
+              }
           }
           EOF_PTM
           mkdir -p "$(dirname 'android/app/src/main/res/xml/ptm_accessibility.xml')"

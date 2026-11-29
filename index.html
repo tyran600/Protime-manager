@@ -515,40 +515,68 @@ function scanCard(){if(!canScan())return `<button class="b" style="margin-bottom
   <div class="seg" style="margin-bottom:10px"><label class="sg"><input type="radio" name="carm" value="taD" ${constArm==='taD'?'checked':''} onchange="constArm=this.value"><span>💪 Bras droit</span></label><label class="sg"><input type="radio" name="carm" value="taG" ${constArm==='taG'?'checked':''} onchange="constArm=this.value"><span>💪 Bras gauche</span></label></div>
   <div class="grid2"><button class="b" onclick="editConst(null,true)">${ico('camera')} Photo</button><button class="b sec" onclick="editConst(null);AndroidNfc.scanPick()">${ico('image')} Galerie</button></div>
   <button class="b sec" style="margin-top:10px" onclick="editConst(null)">✏️ Nouvelle fiche sans photo</button></div>`}
-// devine les valeurs à partir des lignes lues (texte + position)
-function parseVitals(lines){
-  const toks=[];let all='';
-  for(const l of lines){const t=String(l.t||'').replace(/[oO]/g,m=>/\d/.test(l.t)?'0':m);all+=' '+String(l.t).toUpperCase();
-    for(const m of t.matchAll(/\d{2,3}/g))toks.push({v:+m[0],y:+l.y||0,x:+l.x||0,h:+l.h||0,lab:String(l.t).toUpperCase(),used:false})}
-  const r={sys:'',dia:'',pulse:'',spo2:''};if(!toks.length)return r;
-  const maxH=Math.max(...toks.map(t=>t.h))||1;
-  const near=(re)=>{const L=lines.find(l=>re.test(String(l.t).toUpperCase()));if(!L)return null;
-    let best=null,bd=1e9;for(const t of toks){if(t.used)continue;const d=Math.abs(t.y-L.y)*2+Math.abs(t.x-L.x);if(d<bd){bd=d;best=t}}return best};
-  const take=(t)=>{if(t){t.used=true;return t.v}return''};
-  // SpO2
-  if(/SP\s?O\s?2|SP02|SPO|%/.test(all)){const lab=near(/SP\s?O|SP0|%/);const c=(lab&&lab.v>=70&&lab.v<=100)?lab:toks.filter(t=>!t.used&&t.v>=70&&t.v<=100).sort((a,b)=>b.h-a.h)[0];r.spo2=take(c)}
-  // tension : étiquettes SYS / DIA sinon les grands chiffres de haut en bas
-  let sy=/SYS/.test(all)?near(/SYS/):null;if(sy&&!(sy.v>=70&&sy.v<=260))sy=null;
-  if(sy)sy.used=true;
-  let di=/DIA/.test(all)?near(/DIA/):null;if(di&&!(di.v>=35&&di.v<=160))di=null;
-  if(di)di.used=true;
-  if(!sy||!di){const big=toks.filter(t=>!t.used&&t.h>=maxH*0.45).sort((a,b)=>a.y-b.y||a.x-b.x);
-    for(let i=0;i<big.length-1;i++){const a=big[i],b=big[i+1];if(a.v>=70&&a.v<=260&&b.v>=35&&b.v<=160&&a.v>b.v){sy=sy||a;di=di||b;break}}}
-  if(sy&&di&&sy.v>di.v){r.sys=take(sy);r.dia=take(di)}else{if(sy)sy.used=false;if(di)di.used=false}
-  // pouls
+// ---------- Analyse de la photo : tensiomètre, oxymètre ou moniteur multiparamètre ----------
+// corrige les confusions typiques des écrans à segments dans les « mots » surtout numériques
+function ocrFix(t){return String(t||'').replace(/[0-9OoIlL|SsBZzgq]{2,}/g,w=>{const d=(w.match(/\d/g)||[]).length;if(d*2<w.length)return w;
+  return w.replace(/[Oo]/g,'0').replace(/[IlL|]/g,'1').replace(/[Ss]/g,'5').replace(/B/g,'8').replace(/[Zz]/g,'2').replace(/[gq]/g,'9')})}
+const VLAB={fc:/^(FC|HR|ECG)\b/,spo2:/SP\s?[O0]\s?2|SP02|SAT\b/,pouls:/POULS|PULSE|\bPUL\b|\bPR\b|BPM/,sys:/\bSYS\b/,dia:/\bDIA\b/,map:/\bMAP\b|\bPAM\b/,pni:/\bPNI\b|NIBP|\bTA\b/,temp:/TEMP|°C/};
+function vitTokens(lines){const nums=[],pairs=[],temps=[],labels=[];
+  for(const l of lines){const raw=String(l.t||''),up=raw.toUpperCase(),y=+l.y||0,x=+l.x||0,h=+l.h||0;
+    for(const[k,re]of Object.entries(VLAB))if(re.test(up))labels.push({k,x,y,h});
+    let t=ocrFix(raw).replace(/\b\d{1,2}\s*[:h]\s*\d{2}\b/g,' ').replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,' ').replace(/\b(19|20)\d{2}\b/g,' ');
+    for(const m of t.matchAll(/(\d{2,3})\s*\/\s*(\d{2,3})(?:\s*\(\s*(\d{2,3})\s*\))?/g))pairs.push({a:+m[1],b:+m[2],x,y,h});
+    for(const m of t.matchAll(/(?<![\d.,])(3\d|4[0-2])[.,](\d)(?![\d])/g))temps.push({v:+(m[1]+'.'+m[2]),x,y,h});
+    t=t.replace(/(\d{2,3})\s*\/\s*(\d{2,3})/g,' ').replace(/\d+[.,]\d+/g,' ');
+    for(const m of t.matchAll(/(?<![\d.,])(\d{2,3})(?![\d.,])/g))nums.push({v:+m[1],x,y,h,used:false});
+    const m5=t.match(/(?<!\d)(\d{3})(\d{2})(?!\d)/);if(m5)pairs.push({a:+m5[1],b:+m5[2],x,y,h})}
+  return{nums,pairs,temps,labels}}
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+function parseVitals(lines){const r={sys:'',dia:'',pulse:'',spo2:'',temp:''};const T=vitTokens(lines||[]);
+  if(!T.nums.length&&!T.pairs.length&&!T.temps.length)return r;
+  const kinds=new Set(T.labels.map(l=>l.k==='sys'||l.k==='dia'||l.k==='map'?'pni':l.k));
+  const allH=[...T.nums,...T.pairs,...T.temps].map(t=>t.h),mH=med(allH),maxH=Math.max(...allH);
+  const W=Math.max(...lines.map(l=>(+l.x||0)+1),1);
+  if(kinds.size>=3||(kinds.size>=2&&T.nums.length>=8)){ // ---- moniteur : chaque valeur appartient à la zone de son titre ----
+    const big=t=>t.h>=mH*1.5&&t.h>=maxH*0.35; // les limites d'alarme sont écrites petit
+    const owner=t=>{let best=null,bd=1e12;for(const L of T.labels){if(L.y>t.y+t.h*0.6||L.x>t.x+W*0.04)continue;const d=(t.y-L.y)+Math.max(0,t.x-L.x)*0.35;if(d<bd){bd=d;best=L}}return best?best.k:null};
+    const pick=(arr,k,lo,hi)=>arr.filter(t=>big(t)&&owner(t)===k&&t.v>=lo&&t.v<=hi).sort((a,b)=>b.h-a.h)[0];
+    const pr=T.pairs.filter(p=>big(p)&&['pni','sys','dia','map'].includes(owner(p))&&p.a>=60&&p.a<=260&&p.b>=30&&p.b<=160&&p.a>p.b).sort((a,b)=>b.h-a.h)[0];
+    if(pr){r.sys=pr.a;r.dia=pr.b}else{const s=pick(T.nums,'sys',60,260),d=pick(T.nums,'dia',30,160);if(s&&d&&s.v>d.v){r.sys=s.v;r.dia=d.v}}
+    const sp=pick(T.nums,'spo2',70,100);if(sp)r.spo2=sp.v;
+    const pu=pick(T.nums,'pouls',30,230)||pick(T.nums,'fc',30,230);if(pu)r.pulse=pu.v;
+    const te=T.temps.filter(t=>big(t)&&owner(t)==='temp').sort((a,b)=>b.h-a.h)[0];if(te)r.temp=te.v;
+    return r}
+  // ---- tensiomètre / oxymètre : peu de chiffres, les valeurs sont les plus grandes ----
+  const toks=T.nums.filter(t=>t.h>=maxH*0.4);const used=new Set();
+  const near=re=>{const L=lines.find(l=>re.test(String(l.t).toUpperCase()));if(!L)return null;let best=null,bd=1e9;for(const t of toks){if(used.has(t))continue;const d=Math.abs(t.y-L.y)*2+Math.abs(t.x-L.x);if(d<bd){bd=d;best=t}}return best};
+  const all=lines.map(l=>String(l.t).toUpperCase()).join(' ');
+  const pr=T.pairs.filter(p=>p.h>=maxH*0.4&&p.a>=60&&p.a<=260&&p.b>=30&&p.b<=160&&p.a>p.b).sort((a,b)=>b.h-a.h)[0];
+  if(/SP\s?[O0]\s?2|SP02|%/.test(all)){const lab=near(/SP\s?[O0]|SP0|%/);const c=(lab&&lab.v>=70&&lab.v<=100)?lab:toks.filter(t=>!used.has(t)&&t.v>=70&&t.v<=100).sort((a,b)=>b.h-a.h)[0];if(c){used.add(c);r.spo2=c.v}}
+  if(pr){r.sys=pr.a;r.dia=pr.b}else{
+    let sy=/SYS/.test(all)?near(/SYS/):null;if(sy&&!(sy.v>=60&&sy.v<=260))sy=null;if(sy)used.add(sy);
+    let di=/DIA/.test(all)?near(/DIA/):null;if(di&&!(di.v>=30&&di.v<=160))di=null;if(di)used.add(di);
+    if(!sy||!di){const bigs=toks.filter(t=>!used.has(t)&&t.h>=maxH*0.45).sort((a,b)=>a.y-b.y||a.x-b.x);
+      for(let i=0;i<bigs.length-1;i++){const a=bigs[i],b=bigs[i+1];if(a.v>=60&&a.v<=260&&b.v>=30&&b.v<=160&&a.v>b.v){sy=sy||a;di=di||b;break}}}
+    if(sy&&di&&sy.v>di.v){used.add(sy);used.add(di);r.sys=sy.v;r.dia=di.v}}
   let pu=/PUL|PR\b|BPM|\/MIN|HR|♥/.test(all)?near(/PUL|PR\b|BPM|\/MIN|HR|♥/):null;if(pu&&!(pu.v>=30&&pu.v<=230))pu=null;
-  if(!pu)pu=toks.filter(t=>!t.used&&t.v>=30&&t.v<=230).sort((a,b)=>b.h-a.h||a.y-b.y)[0];
-  r.pulse=take(pu);
+  if(!pu)pu=toks.filter(t=>!used.has(t)&&t.v>=30&&t.v<=230).sort((a,b)=>b.h-a.h||a.y-b.y)[0];if(pu)r.pulse=pu.v;
+  const te=T.temps.filter(t=>t.h>=maxH*0.4).sort((a,b)=>b.h-a.h)[0];if(te)r.temp=te.v;
   return r}
+// plusieurs lectures de la même photo : on garde, champ par champ, la valeur la plus souvent lue
+function voteVitals(passes){const res=passes.map(p=>parseVitals(p.lines||[]));const out={sys:'',dia:'',pulse:'',spo2:'',temp:''};
+  const bp={};res.forEach((r,i)=>{if(r.sys&&r.dia){const k=r.sys+'/'+r.dia;bp[k]=(bp[k]||0)+10-i}});
+  const bk=Object.entries(bp).sort((a,b)=>b[1]-a[1])[0];if(bk){[out.sys,out.dia]=bk[0].split('/').map(Number)}
+  for(const f of ['pulse','spo2','temp']){const c={};res.forEach((r,i)=>{if(r[f]!==''){c[r[f]]=(c[r[f]]||0)+10-i}});const k=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(k)out[f]=+k[0]}
+  return out}
 window.onVitalsOcr=function(payload){let o;try{o=typeof payload==='string'?JSON.parse(payload):payload}catch(e){o={lines:[],err:'erreur'}}
   if(o.err==='cancel')return;
   if(!(sheetEl&&sheetEl.firstChild&&sheetEl.firstChild.dataset.form==='const')){tab='const';render();editConst(null)}
   const sh=sheetEl.firstChild;
   if(o.err){toast('😕 '+o.err);return}
-  const v=parseVitals(o.lines||[]);const set=(k,val)=>{const i=sh.querySelector(`[data-f=${k}]`);if(i&&val!==''){i.value=val;i.dataset.scan=1;flash(i)}};
-  if(v.sys&&v.dia)set(constArm,v.sys+'/'+v.dia);set('fc',v.pulse);set('spo2',v.spo2);
-  const parts=[v.sys&&v.dia?'🩺 '+v.sys+'/'+v.dia+(constArm==='taD'?' (droit)':' (gauche)'):'',v.pulse?'❤️ '+v.pulse+' bpm':'',v.spo2?'🫁 '+v.spo2+' %':''].filter(Boolean);
-  toast(parts.length?'📷 Lu : '+parts.join(' · ')+' — vérifie puis enregistre ✅':'🤔 Rien de lisible sur la photo. Reprends-la bien en face, sans reflet, ou remplis à la main.')};
+  const v=(o.passes&&o.passes.length)?voteVitals(o.passes):parseVitals(o.lines||[]);const set=(k,val)=>{const i=sh.querySelector(`[data-f=${k}]`);if(i&&val!==''){i.value=val;i.dataset.scan=1;flash(i)}};
+  if(v.sys&&v.dia)set(constArm,v.sys+'/'+v.dia);set('fc',v.pulse);set('spo2',v.spo2);set('temp',v.temp);
+  const parts=[v.sys&&v.dia?'🩺 '+v.sys+'/'+v.dia+(constArm==='taD'?' (droit)':' (gauche)'):'',v.pulse?'❤️ '+v.pulse+' bpm':'',v.spo2?'🫁 '+v.spo2+' %':'',v.temp?'🌡️ '+String(v.temp).replace('.',',')+' °C':''].filter(Boolean);
+  toast(parts.length?'📷 Lu : '+parts.join(' · ')+' — vérifie puis enregistre ✅':'🤔 Aucune mesure lisible (écran avec des tirets ou photo floue). Reprends-la bien en face, sans reflet, ou remplis à la main.')};
 
 
 
