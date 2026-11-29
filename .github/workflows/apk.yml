@@ -75,8 +75,8 @@ jobs:
                   applicationId "com.protimemanager.app"
                   minSdk 24
                   targetSdk 35
-                  versionCode 3
-                  versionName "2.1"
+                  versionCode 4
+                  versionName "2.2"
               }
 
               buildTypes {
@@ -98,6 +98,8 @@ jobs:
 
               <uses-permission android:name="android.permission.NFC" />
               <uses-permission android:name="android.permission.VIBRATE" />
+              <!-- permet à l'appli de s'ouvrir toute seule au passage du badge -->
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
               <application
@@ -183,6 +185,7 @@ jobs:
           import android.app.Activity;
           import android.app.PendingIntent;
           import android.content.Intent;
+          import android.net.Uri;
           import android.nfc.NfcAdapter;
           import android.nfc.Tag;
           import android.os.Build;
@@ -320,6 +323,13 @@ jobs:
                           });
               }
 
+              private void openAppDetails() {
+                  try {
+                      startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                              Uri.parse("package:" + getPackageName())));
+                  } catch (Exception ignored) { }
+              }
+
               /** Fonctions appelables depuis la page : AndroidNfc.xxx() */
               private class NfcBridge {
                   @JavascriptInterface
@@ -333,6 +343,29 @@ jobs:
                   public String nfcState() {
                       if (nfc == null) return "none";
                       return nfc.isEnabled() ? "on" : "off";
+                  }
+
+                  @JavascriptInterface
+                  public String overlayState() {
+                      if (Build.VERSION.SDK_INT < 23) return "on";
+                      return Settings.canDrawOverlays(MainActivity.this) ? "on" : "off";
+                  }
+
+                  @JavascriptInterface
+                  public void openOverlaySettings() {
+                      runOnUiThread(() -> {
+                          try {
+                              startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                      Uri.parse("package:" + getPackageName())));
+                          } catch (Exception e) {
+                              openAppDetails();
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void openAppSettings() {
+                      runOnUiThread(MainActivity.this::openAppDetails);
                   }
 
                   @JavascriptInterface
