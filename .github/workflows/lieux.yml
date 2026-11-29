@@ -1,0 +1,28 @@
+# Génère la liste des établissements de santé autour de Tours (fichier FINESS officiel)
+name: Générer les lieux
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/lieux_finess.py'
+      - '.github/workflows/lieux.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  lieux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraire les lieux du fichier FINESS
+        run: python3 tools/lieux_finess.py
+      - name: Enregistrer le résultat dans le dépôt
+        run: |
+          mkdir -p data && mv lieux_tours.json data/lieux_tours.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/lieux_tours.json
+          git commit -m "Liste des lieux autour de Tours (FINESS)" || echo "rien de nouveau"
+          git push
