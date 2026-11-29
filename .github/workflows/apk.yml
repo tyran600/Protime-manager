@@ -151,6 +151,15 @@ jobs:
                       </intent-filter>
                   </activity>
 
+                  <!-- Écran invisible utilisé par le bouton du widget -->
+                  <activity
+                      android:name=".PunchActivity"
+                      android:exported="false"
+                      android:excludeFromRecents="true"
+                      android:noHistory="true"
+                      android:taskAffinity=""
+                      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
                   <!-- Widget d'écran d'accueil -->
                   <receiver
                       android:name=".PtmWidget"
@@ -599,14 +608,16 @@ jobs:
                           : "Touche ici pour ouvrir l'appli");
 
                   int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-                  Intent punch = new Intent(c, PtmWidget.class).setAction(ACTION_PUNCH);
-                  v.setOnClickPendingIntent(R.id.w_btn, PendingIntent.getBroadcast(c, 1, punch, flags));
+                  // le bouton lance un écran invisible (marche même si l'appli a été arrêtée)
+                  Intent punch = new Intent(c, PunchActivity.class)
+                          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                  v.setOnClickPendingIntent(R.id.w_btn, PendingIntent.getActivity(c, 1, punch, flags));
                   Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                   v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 2, open, flags));
                   return v;
               }
 
-              private static void vibrate(Context c) {
+              static void vibrate(Context c) {
                   try {
                       Vibrator vb = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
                       if (vb != null) vb.vibrate(120);
@@ -632,6 +643,31 @@ jobs:
                   int dow = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7; // lundi = 0
                   cal.add(Calendar.DAY_OF_MONTH, -dow);
                   return dayKey(cal.getTimeInMillis());
+              }
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/java/com/protimemanager/app/PunchActivity.java')"
+          cat > 'android/app/src/main/java/com/protimemanager/app/PunchActivity.java' <<'EOF_PTM'
+          package com.protimemanager.app;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+
+          /**
+           * Écran invisible lancé par le bouton du widget : enregistre le pointage,
+           * met le widget à jour et se ferme aussitôt. Fonctionne même si le
+           * téléphone a complètement arrêté l'appli.
+           */
+          public class PunchActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (PtmWidget.addPunch(this, System.currentTimeMillis())) {
+                      PtmWidget.vibrate(this);
+                  }
+                  PtmWidget.updateAll(this);
+                  finish();
+                  overridePendingTransition(0, 0);
               }
           }
           EOF_PTM
@@ -802,18 +838,6 @@ jobs:
           else
             echo "::warning::Pas d'icône trouvée : icône Android par défaut."
             sed -i 's#@mipmap/ic_launcher#@android:drawable/sym_def_app_icon#' android/app/src/main/AndroidManifest.xml
-          fi
-
-      - name: Signature fixe (mises à jour sans désinstaller)
-        env:
-          KS: ${{ secrets.PTM_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$KS" ]; then
-            mkdir -p "$HOME/.android"
-            echo "$KS" | base64 -d > "$HOME/.android/debug.keystore"
-            echo "Signature fixe utilisée."
-          else
-            echo "::warning::Secret PTM_KEYSTORE_B64 absent : signature différente à chaque version."
           fi
 
       - name: Compiler l'APK
