@@ -1,0 +1,1212 @@
+[
+{
+"finess": "370014474",
+"cat": "clinique",
+"nom": "UDM SAINT GATIEN",
+"adresse": "11 rue Jules Moinaux, 37000 Tours",
+"tel": "",
+"lat": 47.395324,
+"lon": 0.692656,
+"km": 0.6
+},
+{
+"finess": "370017501",
+"cat": "clinique",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ENFANTS ADOS CTRE ORESTE",
+"adresse": "66 boulevard Beranger, 37000 Tours",
+"tel": "",
+"lat": 47.389119,
+"lon": 0.682392,
+"km": 0.6
+},
+{
+"finess": "370017345",
+"cat": "clinique",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ENFANTS ADOS PERINAT C.RENAULT",
+"adresse": "90 rue Marcel Tribut, 37000 Tours",
+"tel": "0247057836",
+"lat": 47.389901,
+"lon": 0.70074,
+"km": 1.3
+},
+{
+"finess": "370000150",
+"cat": "clinique",
+"nom": "CLINIQUE VELPEAU",
+"adresse": "2 rue Croix Pasquier, 37081 Tours",
+"tel": "0247404142",
+"lat": 47.40657,
+"lon": 0.688727,
+"km": 1.4
+},
+{
+"finess": "370017451",
+"cat": "clinique",
+"nom": "CENTRE MEDICO PSY PERINAT CHATEAU RENAULT TOURS",
+"adresse": "15 rue Jacques Marie Rouge, 37000 Tours",
+"tel": "",
+"lat": 47.383642,
+"lon": 0.697228,
+"km": 1.5
+},
+{
+"finess": "370015976",
+"cat": "clinique",
+"nom": "CENTRE AMBULATOIRE DE TOURS",
+"adresse": "196 rue Du General Renault, 37000 Tours",
+"tel": "0245343110",
+"lat": 47.379651,
+"lon": 0.674827,
+"km": 1.8
+},
+{
+"finess": "370017436",
+"cat": "clinique",
+"nom": "UNITE SANITAIRE EN MAISON ARRET A TOURS",
+"adresse": "20 rue Henri Martin, 37000 Tours",
+"tel": "0247478533",
+"lat": 47.377102,
+"lon": 0.690962,
+"km": 1.9
+},
+{
+"finess": "370017378",
+"cat": "clinique",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ADULTES LA CHEVALERIE",
+"adresse": "114 avenue Maginot, 37100 Tours",
+"tel": "0247477507",
+"lat": 47.415486,
+"lon": 0.688579,
+"km": 2.4
+},
+{
+"finess": "370000218",
+"cat": "clinique",
+"nom": "CENTRE DE READAPTATION FONCTIONNELLE LE CLOS ST VICTOR",
+"adresse": "3 rue De Chantepie, Bp 403, 37304 Joue Les Tours",
+"tel": "0247487070",
+"lat": 47.359305,
+"lon": 0.665904,
+"km": 4.1
+},
+{
+"finess": "370000093",
+"cat": "clinique",
+"nom": "SAS NOUVELLE CLINIQUE DE TOURS +",
+"adresse": "1 boulevard Alfred Nobel, 37540 St Cyr Sur Loire",
+"tel": "0247883737",
+"lat": 47.433053,
+"lon": 0.666636,
+"km": 4.5
+},
+{
+"finess": "370007718",
+"cat": "clinique",
+"nom": "SAS IMAGERIE 37 - CLINIQUE TOURS +",
+"adresse": "2 boulevard Alfred Nobel, 37540 St Cyr Sur Loire",
+"tel": "0247854630",
+"lat": 47.432487,
+"lon": 0.666391,
+"km": 4.5
+},
+{
+"finess": "370013732",
+"cat": "clinique",
+"nom": "MEDECINE NUCLEAIRE TOURANGELLE - ET NCT+",
+"adresse": "1 boulevard Alfred Nobel, 37540 St Cyr Sur Loire",
+"tel": "0247055100",
+"lat": 47.433053,
+"lon": 0.666636,
+"km": 4.5
+},
+{
+"finess": "370000374",
+"cat": "clinique",
+"nom": "CRF BEL AIR",
+"adresse": "lieu-dit Bel Air, 37390 La Membrolle Sur Choisille",
+"tel": "0247424344",
+"lat": 47.440601,
+"lon": 0.646316,
+"km": 5.9
+},
+{
+"finess": "370017402",
+"cat": "clinique",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ADULTES LA DOUZILLERE",
+"adresse": "25 rue De La Douzillere, 37300 Joue Les Tours",
+"tel": "0234378945",
+"lat": 47.344139,
+"lon": 0.655421,
+"km": 6.0
+},
+{
+"finess": "370007569",
+"cat": "clinique",
+"nom": "PÔLE SANTÉ LÉONARD DE VINCI",
+"adresse": "1 avenue Du Prof Alexandre Minkowski, Bp 70560, 37175 Chambray Les Tours",
+"tel": "0247222111",
+"lat": 47.335734,
+"lon": 0.689819,
+"km": 6.5
+},
+{
+"finess": "370000127",
+"cat": "clinique",
+"nom": "CLINIQUE RONSARD",
+"adresse": "3 rue Tony Laine, 37170 Chambray Les Tours",
+"tel": "0247263033",
+"lat": 47.332862,
+"lon": 0.691433,
+"km": 6.8
+},
+{
+"finess": "370017295",
+"cat": "clinique",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ENFANTS ADOS PERINAT CHAMBRAY",
+"adresse": "2 rue De La Charpraie, 37170 Chambray Les Tours",
+"tel": "0247674224",
+"lat": 47.333827,
+"lon": 0.73739,
+"km": 7.8
+},
+{
+"finess": "370100539",
+"cat": "clinique",
+"nom": "MAISON DE READAPTATION FONCTIONNELLE BOIS GIBERT",
+"adresse": "18 rue De Bois Gibert, Bp 1, 37510 Ballan Mire",
+"tel": "0247487492",
+"lat": 47.328246,
+"lon": 0.614287,
+"km": 9.0
+},
+{
+"finess": "370000119",
+"cat": "clinique",
+"nom": "CLINIQUE VONTES",
+"adresse": "Vauguinier, Lieu Dit Domaine De Vontes, 37320 Esvres",
+"tel": "0247341515",
+"lat": 47.279815,
+"lon": 0.801839,
+"km": 15.5
+},
+{
+"finess": "370000143",
+"cat": "clinique",
+"nom": "CLINIQUE VAL DE LOIRE",
+"adresse": "636 route De La Guillonniere, 37360 Beaumont Louestault",
+"tel": "0247297400",
+"lat": 47.558391,
+"lon": 0.660506,
+"km": 18.4
+},
+{
+"finess": "370017212",
+"cat": "clinique",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ADULTES ROBERT DEBRE CHIC",
+"adresse": "rue Des Ursulines, 37403 Amboise",
+"tel": "0247233333",
+"lat": 47.405949,
+"lon": 0.981046,
+"km": 22.3
+},
+{
+"finess": "370017238",
+"cat": "clinique",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ENFANTS ADOS PERINAT ROB. DEBRE",
+"adresse": "rue Des Ursulines, 37403 Amboise",
+"tel": "0247233333",
+"lat": 47.405949,
+"lon": 0.981046,
+"km": 22.3
+},
+{
+"finess": "370017337",
+"cat": "clinique",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ENFANTS BLERE",
+"adresse": "Place De La Liberation, 37150 Blere",
+"tel": "0236032000",
+"lat": 47.327757,
+"lon": 0.991195,
+"km": 24.2
+},
+{
+"finess": "370005191",
+"cat": "ehpad",
+"nom": "EHPAD RESIDENCE COURTELINE",
+"adresse": "10 boulevard Preuilly, 37042 Tours",
+"tel": "0247370000",
+"lat": 47.394223,
+"lon": 0.674122,
+"km": 0.8
+},
+{
+"finess": "370009789",
+"cat": "ehpad",
+"nom": "EHPAD KORIAN LES DAMES BLANCHES",
+"adresse": "7 boulevard De Preuilly, 37000 Tours",
+"tel": "0247215454",
+"lat": 47.39435,
+"lon": 0.674349,
+"km": 0.8
+},
+{
+"finess": "370013823",
+"cat": "ehpad",
+"nom": "EHPAD LA GRANDE BRETECHE",
+"adresse": "13 qu De Portillon, 37100 Tours",
+"tel": "0236166710",
+"lat": 47.400929,
+"lon": 0.682551,
+"km": 0.8
+},
+{
+"finess": "370104598",
+"cat": "ehpad",
+"nom": "EHPAD KORIAN LES AMARANTES",
+"adresse": "42 rue Blaise Pascal, 37000 Tours",
+"tel": "0247703838",
+"lat": 47.387233,
+"lon": 0.693698,
+"km": 1.0
+},
+{
+"finess": "370104887",
+"cat": "ehpad",
+"nom": "EHPAD VARENNES DE LOIRE",
+"adresse": "6 rue Jean Messire, 37000 Tours",
+"tel": "0247774000",
+"lat": 47.389598,
+"lon": 0.67186,
+"km": 1.1
+},
+{
+"finess": "370102493",
+"cat": "ehpad",
+"nom": "EHPAD RESIDENCE CHOISEUL",
+"adresse": "24 allée Du Trianon, 37100 Tours",
+"tel": "0247415555",
+"lat": 47.40647,
+"lon": 0.688728,
+"km": 1.4
+},
+{
+"finess": "370011348",
+"cat": "ehpad",
+"nom": "EHPAD HENRY DUNANT",
+"adresse": "1 impasse Ancienne Ecole Normale, 37100 Tours",
+"tel": "0247423201",
+"lat": 47.404638,
+"lon": 0.697545,
+"km": 1.5
+},
+{
+"finess": "370005142",
+"cat": "ehpad",
+"nom": "EHPAD LA SOURCE",
+"adresse": "95 rue Groison, 37100 Tours",
+"tel": "0247402200",
+"lat": 47.408671,
+"lon": 0.685942,
+"km": 1.6
+},
+{
+"finess": "370004186",
+"cat": "ehpad",
+"nom": "EHPAD SAINTE CLAIRE",
+"adresse": "24 rue Du Pas Notre Dame, 37000 Tours",
+"tel": "0247510755",
+"lat": 47.40856,
+"lon": 0.694648,
+"km": 1.8
+},
+{
+"finess": "370002412",
+"cat": "ehpad",
+"nom": "EHPAD L ERMITAGE DU CHRU DE TOURS",
+"adresse": "2 allée Gaston Pages, 37081 Tours",
+"tel": "0247473843",
+"lat": 47.405611,
+"lon": 0.704997,
+"km": 2.0
+},
+{
+"finess": "370104770",
+"cat": "ehpad",
+"nom": "EHPAD KORIAN LE DOYENNE DU PLESSIS",
+"adresse": "40 rue De Ligner, 37520 La Riche",
+"tel": "0247364000",
+"lat": 47.383717,
+"lon": 0.661852,
+"km": 2.1
+},
+{
+"finess": "370104606",
+"cat": "ehpad",
+"nom": "EHPAD LES TROIS RIVIERES",
+"adresse": "2 avenue Marc Chagall, 37100 Tours",
+"tel": "0247884400",
+"lat": 47.415317,
+"lon": 0.683298,
+"km": 2.4
+},
+{
+"finess": "370005209",
+"cat": "ehpad",
+"nom": "EHPAD LEOPOLD BELLAN",
+"adresse": "24 rue Francois Hardouin, 37081 Tours",
+"tel": "0247423737",
+"lat": 47.417412,
+"lon": 0.688784,
+"km": 2.6
+},
+{
+"finess": "370103160",
+"cat": "ehpad",
+"nom": "EHPAD RESIDENCE CHOISILLE",
+"adresse": "158 boulevard Du General De Gaulle, 37540 St Cyr Sur Loire",
+"tel": "0247543637",
+"lat": 47.414778,
+"lon": 0.66926,
+"km": 2.6
+},
+{
+"finess": "370008419",
+"cat": "ehpad",
+"nom": "EHPAD MONCONSEIL",
+"adresse": "1 rue Helene Lazareff, 37100 Tours",
+"tel": "0247784100",
+"lat": 47.419739,
+"lon": 0.697282,
+"km": 3.0
+},
+{
+"finess": "370103368",
+"cat": "ehpad",
+"nom": "EHPAD VALLEE DU CHER",
+"adresse": "2 place Sisley, Bp 624, 37206 Tours",
+"tel": "0247803000",
+"lat": 47.370433,
+"lon": 0.711992,
+"km": 3.3
+},
+{
+"finess": "370000242",
+"cat": "ehpad",
+"nom": "EHPAD KORIAN LA CROIX PERIGOURD",
+"adresse": "108 rue De La Croix De Perigourd, 37540 St Cyr Sur Loire",
+"tel": "0247624389",
+"lat": 47.417496,
+"lon": 0.656378,
+"km": 3.4
+},
+{
+"finess": "370103012",
+"cat": "ehpad",
+"nom": "EHPAD KORIAN LE PRUNELLIER",
+"adresse": "2 allée Charles Barrier, 37540 St Cyr Sur Loire",
+"tel": "0247495600",
+"lat": 47.425124,
+"lon": 0.671791,
+"km": 3.6
+},
+{
+"finess": "370005175",
+"cat": "ehpad",
+"nom": "EHPAD RESIDENCE LES GRANDS CHENES 37 JOUE LES TOURS",
+"adresse": "13 rue De La Residence, 37300 Joue Les Tours",
+"tel": "0247488888",
+"lat": 47.356974,
+"lon": 0.683797,
+"km": 4.1
+},
+{
+"finess": "370000655",
+"cat": "ehpad",
+"nom": "EHPAD DEBROU",
+"adresse": "12 rue Debrou, 37300 Joue Les Tours",
+"tel": "0247684141",
+"lat": 47.351587,
+"lon": 0.66393,
+"km": 5.0
+},
+{
+"finess": "370009839",
+"cat": "ehpad",
+"nom": "EHPAD KORIAN CLOS DU MURIER",
+"adresse": "3 rue Des Roncieres, 37230 Fondettes",
+"tel": "0247362727",
+"lat": 47.403662,
+"lon": 0.61104,
+"km": 5.7
+},
+{
+"finess": "370104911",
+"cat": "ehpad",
+"nom": "EHPAD LE CLOS SAINT VINCENT",
+"adresse": "2 allée Saint Vincent, 37210 Rochecorbon",
+"tel": "0247277768",
+"lat": 47.414895,
+"lon": 0.756471,
+"km": 5.9
+},
+{
+"finess": "370003089",
+"cat": "ehpad",
+"nom": "EHPAD KORIAN LE DOYENNE DE VENCAY",
+"adresse": "32 rue Des Onze Arpents, 37550 St Avertin",
+"tel": "0247760220",
+"lat": 47.36192,
+"lon": 0.750064,
+"km": 6.1
+},
+{
+"finess": "370000507",
+"cat": "ehpad",
+"nom": "EHPAD NOTRE DAME DES EAUX",
+"adresse": "rue De La Billonniere, 37390 La Membrolle Sur Choisille",
+"tel": "0247496060",
+"lat": 47.437536,
+"lon": 0.629496,
+"km": 6.4
+},
+{
+"finess": "370009888",
+"cat": "ehpad",
+"nom": "EHPAD LES JARDINS D IROISE D OE",
+"adresse": "1 rue Toussaint Louverture, 37390 Notre Dame D Oe",
+"tel": "0247525155",
+"lat": 47.450001,
+"lon": 0.707818,
+"km": 6.5
+},
+{
+"finess": "370014276",
+"cat": "ehpad",
+"nom": "EHPAD LE HAMEAU DE LA THIBAUDIERE-FONDETTES",
+"adresse": "40 avenue Des Droits De L'Homme, 37230 Fondettes",
+"tel": "0219003805",
+"lat": 47.411298,
+"lon": 0.602753,
+"km": 6.5
+},
+{
+"finess": "370008468",
+"cat": "ehpad",
+"nom": "EHPAD LA RESIDENCE DU PARC",
+"adresse": "12 allée Des Tilleuls, 37170 Chambray Les Tours",
+"tel": "0247881818",
+"lat": 47.339273,
+"lon": 0.71869,
+"km": 6.6
+},
+{
+"finess": "370103004",
+"cat": "ehpad",
+"nom": "EHPAD KORIAN CHAMTOU",
+"adresse": "6 mail La Papoterie, 37170 Chambray Les Tours",
+"tel": "0247481250",
+"lat": 47.337987,
+"lon": 0.736061,
+"km": 7.3
+},
+{
+"finess": "370103681",
+"cat": "ehpad",
+"nom": "EHPAD RÉSIDENCE LE PETIT CASTEL",
+"adresse": "9 mail De La Papoterie, 37170 Chambray Les Tours",
+"tel": "0247480909",
+"lat": 47.338182,
+"lon": 0.73605,
+"km": 7.3
+},
+{
+"finess": "370104713",
+"cat": "ehpad",
+"nom": "EHPAD DE BEAUNE",
+"adresse": "15 rue Du Commerce, 37510 Ballan Mire",
+"tel": "0247806868",
+"lat": 47.33932,
+"lon": 0.613976,
+"km": 8.1
+},
+{
+"finess": "370000671",
+"cat": "ehpad",
+"nom": "EHPAD LE CLOS MIGNOT DU CH DE LUYNES",
+"adresse": "28 avenue Du Clos Mignot, 37230 Luynes",
+"tel": "0247553016",
+"lat": 47.395074,
+"lon": 0.555268,
+"km": 9.8
+},
+{
+"finess": "370010498",
+"cat": "ehpad",
+"nom": "EHPAD LA VILLA ELEONORE MONTLOUIS SUR LOIRE",
+"adresse": "5 rue Eugene Bizeau, 37270 Montlouis Sur Loire",
+"tel": "0236972525",
+"lat": 47.380822,
+"lon": 0.821643,
+"km": 10.4
+},
+{
+"finess": "370005217",
+"cat": "ehpad",
+"nom": "EHPAD MANOIR DU VERGER VERETZ",
+"adresse": "7 chemin Fier De Pied, 37270 Veretz",
+"tel": "0247503228",
+"lat": 47.355482,
+"lon": 0.814062,
+"km": 10.6
+},
+{
+"finess": "370000689",
+"cat": "ehpad",
+"nom": "EHPAD LA BOURDAISIERE",
+"adresse": "111 rue Gabrielle D'Estrees, 37270 Montlouis Sur Loire",
+"tel": "0247457070",
+"lat": 47.375982,
+"lon": 0.834871,
+"km": 11.5
+},
+{
+"finess": "370103384",
+"cat": "ehpad",
+"nom": "EHPAD LE CLOS DU PARC",
+"adresse": "9 rue Du Clos, 37210 Vernou Sur Brenne",
+"tel": "0247627070",
+"lat": 47.416313,
+"lon": 0.84933,
+"km": 12.6
+},
+{
+"finess": "370104994",
+"cat": "ehpad",
+"nom": "EHPAD LA CROIX ST PAUL",
+"adresse": "9 rue De La Croix Saint Paul, 37250 Veigne",
+"tel": "0247343131",
+"lat": 47.282811,
+"lon": 0.748368,
+"km": 13.3
+},
+{
+"finess": "370002495",
+"cat": "ehpad",
+"nom": "EHPAD RESIDENCE LA VASSELIERE",
+"adresse": "34 rue De La Vasseliere, 37260 Monts",
+"tel": "0247341010",
+"lat": 47.276584,
+"lon": 0.648146,
+"km": 13.4
+},
+{
+"finess": "370011553",
+"cat": "ehpad",
+"nom": "EHPAD LES JARDINS DU LYS",
+"adresse": "20 rue De Villeneuve, 37380 Monnaie",
+"tel": "0247628686",
+"lat": 47.496605,
+"lon": 0.777413,
+"km": 13.4
+},
+{
+"finess": "370103400",
+"cat": "ehpad",
+"nom": "EHPAD JEANNE DE RUZE",
+"adresse": "10 rue Foulques Nerra, 37360 Semblancay",
+"tel": "0247627474",
+"lat": 47.49619,
+"lon": 0.57555,
+"km": 14.0
+},
+{
+"finess": "370005167",
+"cat": "ehpad",
+"nom": "EHPAD DE L ABBATIALE",
+"adresse": "35 rue Montresor, 37320 Cormery",
+"tel": "0247434023",
+"lat": 47.268026,
+"lon": 0.838506,
+"km": 18.2
+},
+{
+"finess": "370100497",
+"cat": "ehpad",
+"nom": "MAISON DE RETRAITE POUR RELIGIEUSES LA CHESNAYE",
+"adresse": "rue De La Chesnaye, Bp 4, 37270 Athee Sur Cher",
+"tel": "0247506820",
+"lat": 47.325275,
+"lon": 0.910791,
+"km": 18.7
+},
+{
+"finess": "370002388",
+"cat": "ehpad",
+"nom": "EHPAD LE LANGEOIS",
+"adresse": "12 rue Simone Veil, 37130 Langeais",
+"tel": "0247962060",
+"lat": 47.335426,
+"lon": 0.417155,
+"km": 21.2
+},
+{
+"finess": "370100166",
+"cat": "ehpad",
+"nom": "EHPAD A PARE CH AMBOISE CHATEAU-RENAULT",
+"adresse": "15 rue Ambroise Pare, 37400 Amboise",
+"tel": "0247233021",
+"lat": 47.410612,
+"lon": 0.977301,
+"km": 22.1
+},
+{
+"finess": "370000572",
+"cat": "ehpad",
+"nom": "EHPAD ST DENIS DU CH AMBOISE CHATEAURENAULT",
+"adresse": "22 qu Du General De Gaulle, 37400 Amboise",
+"tel": "0247233333",
+"lat": 47.411523,
+"lon": 0.978337,
+"km": 22.2
+},
+{
+"finess": "370004228",
+"cat": "ehpad",
+"nom": "EHPAD GRAND MAIL DU CH AMBOISE CHATEAURENAULT",
+"adresse": "avenue Martyrs De La Resistance, 37400 Amboise",
+"tel": "0247233333",
+"lat": 47.411213,
+"lon": 0.979519,
+"km": 22.3
+},
+{
+"finess": "370104085",
+"cat": "ehpad",
+"nom": "EHPAD RESIDENCE DU LYS",
+"adresse": "54 avenue De La Gare, 37190 Azay Le Rideau",
+"tel": "0247341818",
+"lat": 47.264203,
+"lon": 0.451443,
+"km": 22.8
+},
+{
+"finess": "370000622",
+"cat": "ehpad",
+"nom": "EHPAD L AUVERDIERE ET LA COURTILLE",
+"adresse": "25 avenue Carnot, 37150 Blere",
+"tel": "0247308585",
+"lat": 47.323717,
+"lon": 0.997553,
+"km": 24.8
+},
+{
+"finess": "370000721",
+"cat": "ehpad",
+"nom": "EHPAD MERCAT CH AMBOISE-CHATEAURENAULT",
+"adresse": "6 rue Jules Herve, 37110 Auzouer En Touraine",
+"tel": "0247233205",
+"lat": 47.587182,
+"lon": 0.918929,
+"km": 27.8
+},
+{
+"finess": "370005498",
+"cat": "ehpad",
+"nom": "RELAIS SEPIA DU LATHAN",
+"adresse": "lieu-dit La Pichonniere, 37340 Savigne Sur Lathan",
+"tel": "0247406767",
+"lat": 47.448008,
+"lon": 0.315918,
+"km": 28.4
+},
+{
+"finess": "370103350",
+"cat": "ehpad",
+"nom": "EHPAD LA CROIX PAPILLON",
+"adresse": "20 avenue Eugene Hilarion, 37370 St Christophe Sur Le Nais",
+"tel": "0247627272",
+"lat": 47.616717,
+"lon": 0.469561,
+"km": 29.6
+},
+{
+"finess": "370005258",
+"cat": "ehpad",
+"nom": "EHPAD BOIS SOLEIL",
+"adresse": "allée Bois Soleil, 37370 Chemille Sur Deme",
+"tel": "0247523002",
+"lat": 47.660292,
+"lon": 0.64471,
+"km": 29.8
+},
+{
+"finess": "370000499",
+"cat": "hopital",
+"nom": "CHR TOURS HOPITAL ANNEXE POUR ENFANTS CLOCHEVILLE",
+"adresse": "49 boulevard Beranger, 37044 Tours",
+"tel": "0247476099",
+"lat": 47.389283,
+"lon": 0.680718,
+"km": 0.6
+},
+{
+"finess": "370017394",
+"cat": "hopital",
+"nom": "HOPITAL DE JOUR ADULTES PSY A CHU TOURS TROUSSEAU CHAMBRAY",
+"adresse": "50 rue Leon Boyer, 37000 Tours",
+"tel": "0234378968",
+"lat": 47.390738,
+"lon": 0.673994,
+"km": 0.9
+},
+{
+"finess": "370000861",
+"cat": "hopital",
+"nom": "CENTRE HOSPITALIER REGIONAL UNIVERSITAIRE BRETONNEAU",
+"adresse": "2 boulevard Tonnelle, 37044 Tours",
+"tel": "0247474747",
+"lat": 47.387822,
+"lon": 0.667133,
+"km": 1.5
+},
+{
+"finess": "370004384",
+"cat": "hopital",
+"nom": "LACTARIUM DU CHRU TOURS SITE DE BRETONNEAU",
+"adresse": "2 boulevard Tonnelle, 37044 Tours",
+"tel": "0247474747",
+"lat": 47.387822,
+"lon": 0.667133,
+"km": 1.5
+},
+{
+"finess": "370011249",
+"cat": "hopital",
+"nom": "CRECHE FAMILIALE",
+"adresse": "2 boulevard Tonnelle, 37044 Tours",
+"tel": "0247474767",
+"lat": 47.387822,
+"lon": 0.667133,
+"km": 1.5
+},
+{
+"finess": "370100158",
+"cat": "hopital",
+"nom": "CHRU TOURS PMI",
+"adresse": "2 boulevard Tonnelle, 37044 Tours",
+"tel": "0247474747",
+"lat": 47.387822,
+"lon": 0.667133,
+"km": 1.5
+},
+{
+"finess": "370005050",
+"cat": "hopital",
+"nom": "CLINIQUE PSYCHIATRIQUE UNIVERSITAIRE CHRU TOURS",
+"adresse": "12 rue Du Coq, 37541 St Cyr Sur Loire",
+"tel": "0247474747",
+"lat": 47.397135,
+"lon": 0.660502,
+"km": 1.9
+},
+{
+"finess": "370000515",
+"cat": "hopital",
+"nom": "CENTRE DE CONVALESCENTS ET DE CHRONIQUES L'ERMITAGE DU CHRU",
+"adresse": "2 allée Gaston Pages, 37081 Tours",
+"tel": "0247474747",
+"lat": 47.405611,
+"lon": 0.704997,
+"km": 2.0
+},
+{
+"finess": "370017360",
+"cat": "hopital",
+"nom": "HOPITAL DE JOUR ADULTES LA CHEVALERIE",
+"adresse": "114 avenue Maginot, 37100 Tours",
+"tel": "0247477507",
+"lat": 47.415486,
+"lon": 0.688579,
+"km": 2.4
+},
+{
+"finess": "370102659",
+"cat": "hopital",
+"nom": "SERVICE USLD PSY BATIMENT LE CEDRE",
+"adresse": "118 rue De La Croix Perigourd, Bp 137, 37540 St Cyr Sur Loire",
+"tel": "0247627777",
+"lat": 47.417386,
+"lon": 0.656299,
+"km": 3.4
+},
+{
+"finess": "370013401",
+"cat": "hopital",
+"nom": "CHRU DE TOURS - CLINIQUE DE L'ALLIANCE",
+"adresse": "1 boulevard Alfred Nobel, 37540 St Cyr Sur Loire",
+"tel": "0247883737",
+"lat": 47.433053,
+"lon": 0.666636,
+"km": 4.5
+},
+{
+"finess": "370005001",
+"cat": "hopital",
+"nom": "POUPONNIERE DU CENTRE DE BEAU-SITE-CHR DE TOURS",
+"adresse": "46 rue St Michel, 37550 St Avertin",
+"tel": "0247474747",
+"lat": 47.366843,
+"lon": 0.732984,
+"km": 4.7
+},
+{
+"finess": "370004418",
+"cat": "hopital",
+"nom": "CHR TOURS CENTRE PSYCHOTHERAPIQUE DE TOURS SUD",
+"adresse": "avenue General De Gaulle, 37550 St Avertin",
+"tel": "0247474747",
+"lat": 47.35508,
+"lon": 0.724321,
+"km": 5.3
+},
+{
+"finess": "370017410",
+"cat": "hopital",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ADULTES PSY A CHU TROUSSEAU",
+"adresse": "11 rue Jacques Monod, 37170 Chambray Les Tours",
+"tel": "0234378974",
+"lat": 47.347966,
+"lon": 0.707314,
+"km": 5.4
+},
+{
+"finess": "370000986",
+"cat": "hopital",
+"nom": "CENTRE HOSPITALIER LOUIS SEVESTRE",
+"adresse": "La Futaie, 37390 La Membrolle Sur Choisille",
+"tel": "0247424646",
+"lat": 47.439322,
+"lon": 0.645601,
+"km": 5.8
+},
+{
+"finess": "370004467",
+"cat": "hopital",
+"nom": "CENTRE HOSPITALIER REGIONAL UNIVERSITAIRE TROUSSEAU",
+"adresse": "avenue De La Republique, 37170 Chambray Les Tours",
+"tel": "0247474747",
+"lat": 47.344403,
+"lon": 0.713896,
+"km": 5.9
+},
+{
+"finess": "370017386",
+"cat": "hopital",
+"nom": "HOPITAL DE JOUR ADULTES LA DOUZILLIERE",
+"adresse": "25 rue De La Douzillere, 37300 Joue Les Tours",
+"tel": "0234378645",
+"lat": 47.344139,
+"lon": 0.655421,
+"km": 6.0
+},
+{
+"finess": "370002628",
+"cat": "hopital",
+"nom": "HJ ENFANTS CH CHINON",
+"adresse": "2 rue De La Charpraie, 37170 Chambray Les Tours",
+"tel": "0247763800",
+"lat": 47.333827,
+"lon": 0.73739,
+"km": 7.8
+},
+{
+"finess": "370001109",
+"cat": "hopital",
+"nom": "CH DE LUYNES - ET",
+"adresse": "28 avenue Du Clos Mignot, 37230 Luynes",
+"tel": "0247553030",
+"lat": 47.395074,
+"lon": 0.555268,
+"km": 9.8
+},
+{
+"finess": "370000879",
+"cat": "hopital",
+"nom": "CENTRE HOSPITALIER INTER-COMMUNAL AMBOISE/CHÂTEAU-RENAULT",
+"adresse": "rue Des Ursulines, Bp 329, 37403 Amboise",
+"tel": "0247233333",
+"lat": 47.405949,
+"lon": 0.981046,
+"km": 22.3
+},
+{
+"finess": "370017204",
+"cat": "hopital",
+"nom": "HOPITAL DE JOUR ADULTES ROBERT DEBRE",
+"adresse": "rue Des Ursulines, 37403 Amboise",
+"tel": "0247233333",
+"lat": 47.405949,
+"lon": 0.981046,
+"km": 22.3
+},
+{
+"finess": "370017303",
+"cat": "hopital",
+"nom": "HOPITAL DE JOUR ADULTES CHATEAU RENAULT",
+"adresse": "12 rue Stephane Pitard, 37110 Chateau Renault",
+"tel": "0247623850",
+"lat": 47.591221,
+"lon": 0.904831,
+"km": 27.5
+},
+{
+"finess": "370017311",
+"cat": "hopital",
+"nom": "CENTRE MEDICO PSYCHOLOGIQUES ADULTES CHATEAU RENAULT",
+"adresse": "12 rue Stephane Pitard, 37110 Chateau Renault",
+"tel": "0247623850",
+"lat": 47.591221,
+"lon": 0.904831,
+"km": 27.5
+},
+{
+"finess": "370017329",
+"cat": "hopital",
+"nom": "CENTRE ACTIVITES THERAPEUTIQUES ET TEMPS DE GROUPE ADULTES",
+"adresse": "12 rue Stephane Pitard, 37110 Chateau Renault",
+"tel": "0247623850",
+"lat": 47.591221,
+"lon": 0.904831,
+"km": 27.5
+},
+{
+"finess": "370000580",
+"cat": "hopital",
+"nom": "CENTRE HOSPITALIER INTER-COMMUNAL AMBOISE/CHÂTEAU-RENAULT",
+"adresse": "66 boulevard Jules Joran, Bp 68, 37110 Chateau Renault",
+"tel": "0247233333",
+"lat": 47.588897,
+"lon": 0.917931,
+"km": 27.9
+},
+{
+"finess": "370005399",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES GUTENBERG",
+"adresse": "1 rue Du General Witkowski, 37000 Tours",
+"tel": "0247370322",
+"lat": 47.393897,
+"lon": 0.669173,
+"km": 1.2
+},
+{
+"finess": "370013302",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE HENRY DUNANT",
+"adresse": "7 impasse Ancienne Ecole Normale, 37100 Tours",
+"tel": "0247423202",
+"lat": 47.404207,
+"lon": 0.696907,
+"km": 1.4
+},
+{
+"finess": "370013583",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE SCHWEITZER",
+"adresse": "1 rue Du Docteur Schweitzer, 37000 Tours",
+"tel": "0247461935",
+"lat": 47.389053,
+"lon": 0.706182,
+"km": 1.7
+},
+{
+"finess": "370005365",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES SAINT PAUL",
+"adresse": "9 avenue St Lazare, 37000 Tours",
+"tel": "0247055612",
+"lat": 47.378418,
+"lon": 0.695229,
+"km": 1.9
+},
+{
+"finess": "370005373",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES PASTEUR",
+"adresse": "53 rue Du Sanitas, 37000 Tours",
+"tel": "0247666704",
+"lat": 47.378148,
+"lon": 0.695469,
+"km": 1.9
+},
+{
+"finess": "370005290",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE LES FOSSES BOISSEES",
+"adresse": "23 rue Du Capitaine Lepage, 37540 St Cyr Sur Loire",
+"tel": "0247513086",
+"lat": 47.408742,
+"lon": 0.66866,
+"km": 2.0
+},
+{
+"finess": "370002461",
+"cat": "residence",
+"nom": "MAISON ACCUEIL FAMILIAL POUR PERSONNES AGEES",
+"adresse": "67 rue Aristide Briand, 37540 St Cyr Sur Loire",
+"tel": "0247889192",
+"lat": 47.396659,
+"lon": 0.653161,
+"km": 2.4
+},
+{
+"finess": "370005456",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES MARCEL DU LORIER",
+"adresse": "rue Leon Bourgeois, 37520 La Riche",
+"tel": "0247775080",
+"lat": 47.386113,
+"lon": 0.653604,
+"km": 2.5
+},
+{
+"finess": "370005308",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES LA DIABLERIE",
+"adresse": "24 rue Marcel Paul, 37700 St Pierre Des Corps",
+"tel": "0247445863",
+"lat": 47.394083,
+"lon": 0.727049,
+"km": 3.2
+},
+{
+"finess": "370005357",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES",
+"adresse": "10 rue Du Luxembourg, 37100 Tours",
+"tel": "0247416480",
+"lat": 47.424547,
+"lon": 0.695535,
+"km": 3.5
+},
+{
+"finess": "370005407",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES LES ALBATROS",
+"adresse": "1 rue De Saussure, 37200 Tours",
+"tel": "0247286232",
+"lat": 47.365439,
+"lon": 0.706044,
+"km": 3.6
+},
+{
+"finess": "370005266",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES MICHEL COLOMB",
+"adresse": "10 rue James Pradier, 37300 Joue Les Tours",
+"tel": "0247784520",
+"lat": 47.344212,
+"lon": 0.657306,
+"km": 5.9
+},
+{
+"finess": "370005274",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES JEAN GOUJON",
+"adresse": "20 rue Pierre De Coubertin, 37300 Joue Les Tours",
+"tel": "0247784520",
+"lat": 47.344408,
+"lon": 0.658276,
+"km": 5.9
+},
+{
+"finess": "370013294",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE L'ORMEAU",
+"adresse": "2 avenue Nelson Mandela, 37550 St Avertin",
+"tel": "0247360521",
+"lat": 47.360049,
+"lon": 0.750677,
+"km": 6.2
+},
+{
+"finess": "370005241",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE AU FIL DE LA NIEVRE",
+"adresse": "14 rue De Joue, 37170 Chambray Les Tours",
+"tel": "0247273221",
+"lat": 47.338956,
+"lon": 0.711335,
+"km": 6.4
+},
+{
+"finess": "370104432",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE JEANNE JUGAN",
+"adresse": "1 rue Marie Madeleine Dienesch, 37700 La Ville Aux Dames",
+"tel": "0247448700",
+"lat": 47.388779,
+"lon": 0.774196,
+"km": 6.8
+},
+{
+"finess": "370103962",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE LES TUFFEAUX",
+"adresse": "2 rue Geneserie, 37270 Montlouis Sur Loire",
+"tel": "0247457474",
+"lat": 47.386421,
+"lon": 0.826994,
+"km": 10.7
+},
+{
+"finess": "370104549",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE LE BOIS DES PLANTES",
+"adresse": "3 rue Du Bois Des Plantes, 37260 Artannes Sur Indre",
+"tel": "0247341450",
+"lat": 47.27249,
+"lon": 0.59094,
+"km": 15.3
+},
+{
+"finess": "370104762",
+"cat": "residence",
+"nom": "RÉSIDENCE AUTONOMIE LE VERGER D'OR",
+"adresse": "7 rue Du Veaugaudet, 37320 Truyes",
+"tel": "0247734444",
+"lat": 47.274443,
+"lon": 0.841606,
+"km": 17.8
+},
+{
+"finess": "370104648",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE L'ARCHE",
+"adresse": "4 rue Des Juifs, 37360 Neuille Pont Pierre",
+"tel": "0247243260",
+"lat": 47.548163,
+"lon": 0.543574,
+"km": 20.2
+},
+{
+"finess": "370100653",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE POUR PERSONNES AGEES",
+"adresse": "22 rue Charles Simon, 37150 Blere",
+"tel": "0247308585",
+"lat": 47.321791,
+"lon": 0.996787,
+"km": 24.8
+},
+{
+"finess": "370103954",
+"cat": "residence",
+"nom": "RESIDENCE AUTONOMIE LE MAINE",
+"adresse": "12 avenue Du Maine, 37110 Chateau Renault",
+"tel": "0247493535",
+"lat": 47.58995,
+"lon": 0.908843,
+"km": 27.5
+}
+]
