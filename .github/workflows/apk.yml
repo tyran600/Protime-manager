@@ -797,9 +797,9 @@ jobs:
                   if (!isNfc) return;
 
                   long now = System.currentTimeMillis();
-                  // sécurité : au moins 1 minute entre deux pointages par badge (double lecture)
+                  // sécurité : au moins 15 secondes entre deux pointages par badge (double lecture)
                   SharedPreferences p = getSharedPreferences(PtmWidget.PREFS, Context.MODE_PRIVATE);
-                  if (now - p.getLong("lastPunchAt", 0) < 60000) return;
+                  if (now - p.getLong("lastPunchAt", 0) < 15000) return;
 
                   if (PtmWidget.addPunch(this, now)) {
                       PtmWidget.vibrate(this);
