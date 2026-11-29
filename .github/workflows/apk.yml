@@ -130,6 +130,29 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
 
+                  </activity>
+
+                  <!-- Fichier photo partagé avec l'appareil photo (scan des constantes) -->
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.files"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
+
+
+                  <!-- Lecture du badge sans ouvrir l'appli (badge Journée invisible, badge Pause = petit panneau) -->
+                  <activity
+                      android:name=".BadgeActivity"
+                      android:exported="true"
+                      android:excludeFromRecents="true"
+                      android:noHistory="true"
+                      android:taskAffinity=""
+                      android:launchMode="singleTask"
+                      android:theme="@style/BadgeTheme">
                       <!-- Ouvre l'appli et pointe quand on approche un badge, même appli fermée -->
                       <intent-filter>
                           <action android:name="android.nfc.action.TECH_DISCOVERED" />
@@ -160,17 +183,6 @@ jobs:
                           <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
                   </activity>
-
-                  <!-- Fichier photo partagé avec l'appareil photo (scan des constantes) -->
-                  <provider
-                      android:name="androidx.core.content.FileProvider"
-                      android:authorities="${applicationId}.files"
-                      android:exported="false"
-                      android:grantUriPermissions="true">
-                      <meta-data
-                          android:name="android.support.FILE_PROVIDER_PATHS"
-                          android:resource="@xml/file_paths" />
-                  </provider>
 
                   <!-- Écran invisible utilisé par le bouton du widget -->
                   <activity
@@ -218,6 +230,22 @@ jobs:
                   <item name="android:statusBarColor">#1F4FD8</item>
                   <item name="android:navigationBarColor">#FFFFFF</item>
                   <item name="android:windowBackground">@android:color/white</item>
+              </style>
+              <style name="PauseBtn">
+                  <item name="android:layout_width">0dp</item>
+                  <item name="android:layout_height">60dp</item>
+                  <item name="android:layout_weight">1</item>
+                  <item name="android:layout_marginStart">5dp</item>
+                  <item name="android:layout_marginEnd">5dp</item>
+                  <item name="android:background">@drawable/btn_blue</item>
+                  <item name="android:textColor">#FFFFFF</item>
+                  <item name="android:textSize">17sp</item>
+                  <item name="android:textStyle">bold</item>
+                  <item name="android:textAllCaps">false</item>
+              </style>
+              <style name="BadgeTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
+                  <item name="android:windowAnimationStyle">@null</item>
+                  <item name="android:windowIsFloating">false</item>
               </style>
           </resources>
           EOF_PTM
@@ -361,6 +389,19 @@ jobs:
               private void handleNfcIntent(Intent intent, boolean live) {
                   if (intent == null) return;
                   String action = intent.getAction();
+                  String fromBadge = intent.getStringExtra("ptm_badge");
+                  if (fromBadge != null) {
+                      // badge inconnu transmis par l'écran de badge : ouvrir l'enregistrement
+                      intent.removeExtra("ptm_badge");
+                      final String hx = fromBadge.replaceAll("[^0-9A-Za-z]", "");
+                      if (live && pageLoaded) {
+                          final String js = "try{window.onBadge&&onBadge('" + hx + "',true)}catch(e){}";
+                          web.post(() -> web.evaluateJavascript(js, null));
+                      } else {
+                          pendingBadge = hx;
+                      }
+                      return;
+                  }
                   if (!NfcAdapter.ACTION_TAG_DISCOVERED.equals(action)
                           && !NfcAdapter.ACTION_TECH_DISCOVERED.equals(action)
                           && !NfcAdapter.ACTION_NDEF_DISCOVERED.equals(action)) {
@@ -745,6 +786,17 @@ jobs:
                       PtmWidget.updateAll(MainActivity.this);
                   }
 
+                  /** Rôles des badges {"ID":"jour"|"pause"} pour l'écran de badge. */
+                  @JavascriptInterface
+                  public void setBadgeRoles(String json) {
+                      getSharedPreferences(PtmWidget.PREFS, MODE_PRIVATE).edit().putString("badgeRoles", json).apply();
+                  }
+
+                  @JavascriptInterface
+                  public String takePauses() {
+                      return PtmWidget.takePauses(MainActivity.this);
+                  }
+
                   @JavascriptInterface
                   public String takePunches() {
                       return PtmWidget.takePunches(MainActivity.this);
@@ -846,6 +898,30 @@ jobs:
                   return true;
               }
 
+              /** Journée en cours (état publié par l'appli + pointages en attente). */
+              static boolean isWorking(Context c) {
+                  SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  boolean st = p.getBoolean("active", false);
+                  String s = p.getString("punches", "");
+                  if (!s.isEmpty()) for (String x : s.split(",")) if (!x.trim().isEmpty()) st = !st;
+                  return st;
+              }
+
+              /** Pause déduite choisie depuis le panneau du badge : "heure:minutes". */
+              static synchronized void addPause(Context c, long t, int min) {
+                  SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  String s = p.getString("pauses", "");
+                  s = (s.isEmpty() ? "" : s + ",") + t + ":" + min;
+                  p.edit().putString("pauses", s).commit();
+              }
+
+              static synchronized String takePauses(Context c) {
+                  SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  String s = p.getString("pauses", "");
+                  p.edit().remove("pauses").commit();
+                  return s;
+              }
+
               static synchronized String takePunches(Context c) {
                   SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
                   String s = p.getString("punches", "");
@@ -914,8 +990,22 @@ jobs:
                   }
                   if (state) extra += Math.max(0, now - seg) / 60000.0;
 
-                  double day = dayBase + extra;
-                  double wk = weekBase + extra;
+                  // pauses déduites depuis le panneau du badge (pas encore reprises par l'appli)
+                  double pDay = 0, pWeek = 0;
+                  String pz = p.getString("pauses", "");
+                  if (!pz.isEmpty()) {
+                      for (String x : pz.split(",")) {
+                          try {
+                              String[] a = x.trim().split(":");
+                              long t = Long.parseLong(a[0]);
+                              int m = Integer.parseInt(a[1]);
+                              if (today.equals(dayKey(t))) pDay += m;
+                              if (week.equals(weekKey(t))) pWeek += m;
+                          } catch (Exception ignored) { }
+                      }
+                  }
+                  double day = Math.max(0, dayBase + extra - pDay);
+                  double wk = Math.max(0, weekBase + extra - pWeek);
                   double sup = wk - target;
 
                   RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.ptm_widget);
@@ -1473,6 +1563,195 @@ jobs:
               <string name="widget_desc">Heures du jour, de la semaine, heures supp et pointage</string>
               <string name="a11y_desc">Badge automatique : quand tu passes ton badge et que le téléphone affiche « NFC tag discovered », ProTimeManager pointe tout seul le début ou la fin de journée, comme le bouton du widget, sans ouvrir l\'appli. Ne regarde que les notifications liées au NFC.</string>
           </resources>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/java/com/protimemanager/app/BadgeActivity.java')"
+          cat > 'android/app/src/main/java/com/protimemanager/app/BadgeActivity.java' <<'EOF_PTM'
+          package com.protimemanager.app;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.nfc.NfcAdapter;
+          import android.nfc.Tag;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.Window;
+          import android.view.WindowManager;
+          import android.widget.Button;
+
+          import org.json.JSONObject;
+
+          /**
+           * Reçoit le badge NFC sans ouvrir toute l'appli :
+           *  - badge Journée : pointe début / fin (comme le widget), puis se ferme ;
+           *  - badge Pause   : petit panneau en bas de l'écran « combien de temps de pause ? » ;
+           *  - badge inconnu : ouvre l'appli pour l'enregistrer.
+           */
+          public class BadgeActivity extends Activity {
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  handle(getIntent());
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  handle(intent);
+              }
+
+              private void handle(Intent intent) {
+                  String id = tagId(intent);
+                  SharedPreferences p = getSharedPreferences(PtmWidget.PREFS, MODE_PRIVATE);
+                  String role = null;
+                  try {
+                      role = new JSONObject(p.getString("badgeRoles", "{}")).optString(id, null);
+                  } catch (Exception ignored) { }
+
+                  if (role == null || role.isEmpty()) {
+                      // badge inconnu : l'appli s'ouvre pour l'enregistrer (Journée ou Pause)
+                      Intent open = new Intent(this, MainActivity.class)
+                              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                              .putExtra("ptm_badge", id);
+                      startActivity(open);
+                      close();
+                      return;
+                  }
+
+                  long now = System.currentTimeMillis();
+                  if ("pause".equals(role)) {
+                      if (!PtmWidget.isWorking(this)) {
+                          PtmWidget.vibrate(this);
+                          android.widget.Toast.makeText(this, "☕ Pas de journée en cours", android.widget.Toast.LENGTH_SHORT).show();
+                          close();
+                          return;
+                      }
+                      showPausePanel();
+                      return;
+                  }
+
+                  // badge Journée : début ou fin, sans rien afficher
+                  if (now - p.getLong("lastPunchAt", 0) < 15000) {
+                      android.widget.Toast.makeText(this, "⏳ Badge déjà passé il y a moins de 15 s", android.widget.Toast.LENGTH_SHORT).show();
+                  } else if (PtmWidget.addPunch(this, now)) {
+                      PtmWidget.vibrate(this);
+                      android.widget.Toast.makeText(this, PtmWidget.isWorking(this) ? "🕐 Journée commencée" : "🏁 Journée terminée",
+                              android.widget.Toast.LENGTH_SHORT).show();
+                  }
+                  PtmWidget.updateAll(this);
+                  close();
+              }
+
+              private void showPausePanel() {
+                  PtmWidget.vibrate(this);
+                  setContentView(R.layout.badge_pause);
+                  Window w = getWindow();
+                  w.setGravity(Gravity.BOTTOM);
+                  w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+                  w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                  w.setDimAmount(0.35f);
+                  int[][] btns = {{R.id.p20, 20}, {R.id.p30, 30}, {R.id.p45, 45}, {R.id.p50, 50}, {R.id.p60, 60}};
+                  for (int[] b : btns) {
+                      final int min = b[1];
+                      ((Button) findViewById(b[0])).setOnClickListener(v -> {
+                          PtmWidget.addPause(this, System.currentTimeMillis(), min);
+                          PtmWidget.updateAll(this);
+                          android.widget.Toast.makeText(this, "☕ Pause de " + (min == 60 ? "1 h" : min + " min") + " déduite",
+                                  android.widget.Toast.LENGTH_SHORT).show();
+                          close();
+                      });
+                  }
+                  findViewById(R.id.pcancel).setOnClickListener(v -> close());
+                  View root = findViewById(R.id.proot);
+                  root.setOnClickListener(v -> { });
+              }
+
+              private void close() {
+                  finish();
+                  overridePendingTransition(0, 0);
+              }
+
+              static String tagId(Intent intent) {
+                  if (intent == null) return "BADGE";
+                  String extra = intent.getStringExtra("ptm_badge");
+                  if (extra != null) return extra;
+                  Tag tag;
+                  if (Build.VERSION.SDK_INT >= 33) tag = intent.getParcelableExtra(NfcAdapter.EXTRA_TAG, Tag.class);
+                  else tag = intent.getParcelableExtra(NfcAdapter.EXTRA_TAG);
+                  byte[] id = tag != null ? tag.getId() : intent.getByteArrayExtra(NfcAdapter.EXTRA_ID);
+                  if (id == null || id.length == 0) return "BADGE";
+                  StringBuilder sb = new StringBuilder();
+                  for (byte x : id) sb.append(String.format("%02X", x));
+                  return sb.toString();
+              }
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/layout/badge_pause.xml')"
+          cat > 'android/app/src/main/res/layout/badge_pause.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/proot"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:padding="20dp"
+              android:background="@drawable/panel_bg">
+
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="☕ Combien de temps de pause ?"
+                  android:textColor="#141B2D"
+                  android:textSize="20sp"
+                  android:textStyle="bold" />
+
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:layout_marginBottom="14dp"
+                  android:text="Le chrono continue, la pause est déduite de ta journée."
+                  android:textColor="#69738A"
+                  android:textSize="14sp" />
+
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                  <Button android:id="@+id/p20" style="@style/PauseBtn" android:text="20 min" />
+                  <Button android:id="@+id/p30" style="@style/PauseBtn" android:text="30 min" />
+                  <Button android:id="@+id/p45" style="@style/PauseBtn" android:text="45 min" />
+              </LinearLayout>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
+                  <Button android:id="@+id/p50" style="@style/PauseBtn" android:text="50 min" />
+                  <Button android:id="@+id/p60" style="@style/PauseBtn" android:text="1 h" />
+                  <Button android:id="@+id/pcancel" style="@style/PauseBtn" android:background="@drawable/btn_soft" android:textColor="#1F4FD8" android:text="Annuler" />
+              </LinearLayout>
+          </LinearLayout>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/drawable/panel_bg.xml')"
+          cat > 'android/app/src/main/res/drawable/panel_bg.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#FFFFFF" />
+              <corners android:topLeftRadius="24dp" android:topRightRadius="24dp" />
+          </shape>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/drawable/btn_blue.xml')"
+          cat > 'android/app/src/main/res/drawable/btn_blue.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#1F4FD8" />
+              <corners android:radius="14dp" />
+          </shape>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/drawable/btn_soft.xml')"
+          cat > 'android/app/src/main/res/drawable/btn_soft.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#E7EEFF" />
+              <corners android:radius="14dp" />
+          </shape>
           EOF_PTM
           mkdir -p android/app/src/main/assets android/app/src/main/res/mipmap-xxxhdpi
           echo "Fichiers du dépôt :"; ls -la

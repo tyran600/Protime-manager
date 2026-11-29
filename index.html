@@ -486,14 +486,20 @@ function applyWidgetPunches(){try{if(!window.AndroidNfc||!AndroidNfc.takePunches
   for(const t of ts){const a=active();if(a.length>1)break;const iso=new Date(t).toISOString();
     if(!a.length){D.sessions.push({id:uid(),jour:dk(new Date(t)),startTime:iso,endTime:null,isActive:true,revision:0,pauses:[]})}
     else{const x=a[0];if(t<=+new Date(x.startTime))continue;const p=curPause(x);if(p)p.endTime=iso;x.endTime=iso;x.isActive=false;x.revision++}n++}
-  if(n){save()}}catch(e){}}
+  if(n){save()}}catch(e){}
+  try{if(!window.AndroidNfc||!AndroidNfc.takePauses)return;const rp=AndroidNfc.takePauses();if(!rp)return;let n=0;
+    for(const it of String(rp).split(',')){const [t,m]=it.split(':').map(Number);if(!(t>0&&m>0))continue;
+      const s=D.sessions.find(x=>+new Date(x.startTime)<=t&&(!x.endTime||+new Date(x.endTime)>=t))||D.sessions.filter(x=>+new Date(x.startTime)<=t).sort((a,b)=>new Date(b.startTime)-new Date(a.startTime))[0];
+      if(!s)continue;const iso=new Date(t).toISOString();s.pauses=s.pauses||[];
+      s.pauses.push({id:uid(),startTime:iso,endTime:iso,scheduled:true,deductionMinutes:m});s.revision=(s.revision||0)+1;n++}
+    if(n)save()}catch(e){}}
 
 /* ====== Badge NFC : un passage = début, le suivant = fin ====== */
 let lastBadge=0,webNfcOn=false;
 function vibrate(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 /* deux badges possibles : 'jour' (début / fin de journée) et 'pause' (début / fin de pause) */
 function badgeRoles(){if(!D.badgeRoles){D.badgeRoles={};(D.badges||[]).forEach(b=>D.badgeRoles[b]='jour')}return D.badgeRoles}
-function syncBadgeMode(){try{const r=Object.values(badgeRoles());if(window.AndroidNfc&&AndroidNfc.setBadgeMode)AndroidNfc.setBadgeMode(r.includes('pause')?'open':'punch')}catch(e){}}
+function syncBadgeMode(){try{const r=Object.values(badgeRoles());if(window.AndroidNfc&&AndroidNfc.setBadgeMode)AndroidNfc.setBadgeMode(r.includes('pause')?'open':'punch');if(window.AndroidNfc&&AndroidNfc.setBadgeRoles)AndroidNfc.setBadgeRoles(JSON.stringify(badgeRoles()))}catch(e){}}
 function backAfter(auto){if(auto&&window.AndroidNfc&&AndroidNfc.moveToBack)setTimeout(()=>{if(!sheetEl)AndroidNfc.moveToBack()},1800)}
 window.onBadge=function(id,auto){id=String(id||'badge').toUpperCase();
   if(Date.now()-lastBadge<5000)return; // évite la double lecture d'un même passage
