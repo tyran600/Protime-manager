@@ -1,0 +1,349 @@
+# Fabrique l'APK ProTimeManager (avec badge NFC) à partir de index.html
+name: Construire l'APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'index.html'
+      - 'icon-192.png'
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Créer le projet Android
+        run: |
+          mkdir -p "$(dirname 'android/settings.gradle')"
+          cat > 'android/settings.gradle' <<'EOF_PTM'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "ProTimeManager"
+          include ':app'
+          EOF_PTM
+          mkdir -p "$(dirname 'android/build.gradle')"
+          cat > 'android/build.gradle' <<'EOF_PTM'
+          plugins {
+              id 'com.android.application' version '8.10.1' apply false
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/gradle.properties')"
+          cat > 'android/gradle.properties' <<'EOF_PTM'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          android.injected.testOnly=false
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/build.gradle')"
+          cat > 'android/app/build.gradle' <<'EOF_PTM'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.protimemanager.app'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId "com.protimemanager.app"
+                  minSdk 24
+                  targetSdk 35
+                  versionCode 2
+                  versionName "2.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/AndroidManifest.xml')"
+          cat > 'android/app/src/main/AndroidManifest.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.NFC" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-feature android:name="android.hardware.nfc" android:required="false" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="ProTimeManager"
+                  android:theme="@style/AppTheme">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+                      android:windowSoftInputMode="adjustResize">
+
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+
+                      <!-- Ouvre l'appli et pointe quand on approche un badge, même appli fermée -->
+                      <intent-filter>
+                          <action android:name="android.nfc.action.TECH_DISCOVERED" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.nfc.action.TECH_DISCOVERED"
+                          android:resource="@xml/nfc_tech_filter" />
+
+                      <intent-filter>
+                          <action android:name="android.nfc.action.TAG_DISCOVERED" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/values/themes.xml')"
+          cat > 'android/app/src/main/res/values/themes.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:statusBarColor">#1F4FD8</item>
+                  <item name="android:navigationBarColor">#FFFFFF</item>
+                  <item name="android:windowBackground">@android:color/white</item>
+              </style>
+          </resources>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/xml/nfc_tech_filter.xml')"
+          cat > 'android/app/src/main/res/xml/nfc_tech_filter.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <tech-list><tech>android.nfc.tech.NfcA</tech></tech-list>
+              <tech-list><tech>android.nfc.tech.NfcB</tech></tech-list>
+              <tech-list><tech>android.nfc.tech.NfcF</tech></tech-list>
+              <tech-list><tech>android.nfc.tech.NfcV</tech></tech-list>
+              <tech-list><tech>android.nfc.tech.IsoDep</tech></tech-list>
+              <tech-list><tech>android.nfc.tech.MifareClassic</tech></tech-list>
+              <tech-list><tech>android.nfc.tech.MifareUltralight</tech></tech-list>
+              <tech-list><tech>android.nfc.tech.Ndef</tech></tech-list>
+          </resources>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/java/com/protimemanager/app/MainActivity.java')"
+          cat > 'android/app/src/main/java/com/protimemanager/app/MainActivity.java' <<'EOF_PTM'
+          package com.protimemanager.app;
+
+          import android.app.Activity;
+          import android.app.PendingIntent;
+          import android.content.Intent;
+          import android.nfc.NfcAdapter;
+          import android.nfc.Tag;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          /**
+           * ProTimeManager : affiche l'appli (assets/index.html) et transmet
+           * l'identifiant du badge NFC à la page via window.onBadge(id).
+           */
+          public class MainActivity extends Activity {
+
+              private WebView web;
+              private NfcAdapter nfc;
+              private PendingIntent nfcPendingIntent;
+              private volatile String pendingBadge;
+              private volatile boolean pageLoaded = false;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  web = new WebView(this);
+                  setContentView(web);
+
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);   // sauvegarde des données (localStorage)
+                  s.setDatabaseEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+
+                  web.setWebChromeClient(new WebChromeClient());
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
+                          pageLoaded = true;
+                      }
+                  });
+                  web.addJavascriptInterface(new NfcBridge(), "AndroidNfc");
+
+                  nfc = NfcAdapter.getDefaultAdapter(this);
+                  Intent self = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  int flags = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+                  nfcPendingIntent = PendingIntent.getActivity(this, 0, self, flags);
+
+                  // Appli ouverte par un badge : on garde l'identifiant pour la page
+                  handleNfcIntent(getIntent(), false);
+
+                  web.loadUrl("file:///android_asset/index.html");
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  handleNfcIntent(intent, true);
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  if (nfc != null && nfc.isEnabled()) {
+                      try {
+                          nfc.enableForegroundDispatch(this, nfcPendingIntent, null, null);
+                      } catch (Exception ignored) { }
+                  }
+                  if (pageLoaded) {
+                      // rafraîchit l'écran (état du NFC, chrono)
+                      web.evaluateJavascript("try{if(!document.querySelector('.modal'))render()}catch(e){}", null);
+                  }
+              }
+
+              @Override
+              protected void onPause() {
+                  if (nfc != null) {
+                      try {
+                          nfc.disableForegroundDispatch(this);
+                      } catch (Exception ignored) { }
+                  }
+                  super.onPause();
+              }
+
+              private void handleNfcIntent(Intent intent, boolean live) {
+                  if (intent == null) return;
+                  String action = intent.getAction();
+                  if (!NfcAdapter.ACTION_TAG_DISCOVERED.equals(action)
+                          && !NfcAdapter.ACTION_TECH_DISCOVERED.equals(action)
+                          && !NfcAdapter.ACTION_NDEF_DISCOVERED.equals(action)) {
+                      return;
+                  }
+                  byte[] id = null;
+                  Tag tag;
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      tag = intent.getParcelableExtra(NfcAdapter.EXTRA_TAG, Tag.class);
+                  } else {
+                      tag = intent.getParcelableExtra(NfcAdapter.EXTRA_TAG);
+                  }
+                  if (tag != null) id = tag.getId();
+                  if (id == null) id = intent.getByteArrayExtra(NfcAdapter.EXTRA_ID);
+                  String hex = toHex(id);
+                  if (hex.isEmpty()) hex = "BADGE";
+
+                  // évite de rejouer le badge si l'activité est recréée
+                  intent.setAction(Intent.ACTION_MAIN);
+
+                  if (live && pageLoaded) {
+                      final String js = "try{window.onBadge&&onBadge('" + hex + "')}catch(e){}";
+                      web.post(() -> web.evaluateJavascript(js, null));
+                  } else {
+                      pendingBadge = hex;
+                  }
+              }
+
+              private static String toHex(byte[] b) {
+                  if (b == null) return "";
+                  StringBuilder sb = new StringBuilder();
+                  for (byte x : b) sb.append(String.format("%02X", x));
+                  return sb.toString();
+              }
+
+              @Override
+              public void onBackPressed() {
+                  // ferme d'abord une fenêtre ouverte, puis revient à l'accueil, puis quitte
+                  web.evaluateJavascript(
+                          "(function(){try{if(document.querySelector('.modal')){closeSheet();return 1}"
+                                  + "if(tab!=='home'){go('home');return 1}}catch(e){}return 0})()",
+                          value -> {
+                              if ("0".equals(value)) finish();
+                          });
+              }
+
+              /** Fonctions appelables depuis la page : AndroidNfc.xxx() */
+              private class NfcBridge {
+                  @JavascriptInterface
+                  public String pendingBadge() {
+                      String p = pendingBadge;
+                      pendingBadge = null;
+                      return p;
+                  }
+
+                  @JavascriptInterface
+                  public String nfcState() {
+                      if (nfc == null) return "none";
+                      return nfc.isEnabled() ? "on" : "off";
+                  }
+
+                  @JavascriptInterface
+                  public void openNfcSettings() {
+                      runOnUiThread(() -> {
+                          try {
+                              startActivity(new Intent(Settings.ACTION_NFC_SETTINGS));
+                          } catch (Exception e) {
+                              startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+                          }
+                      });
+                  }
+              }
+          }
+          EOF_PTM
+          mkdir -p android/app/src/main/assets android/app/src/main/res/mipmap-xxxhdpi
+          cp index.html android/app/src/main/assets/index.html
+          cp icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+      - name: Compiler l'APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Publier l'APK au téléchargement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk ProTimeManager.apk
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk ProTimeManager.apk --title "ProTimeManager APK" --notes "APK avec badge NFC, construite le $(date '+%d/%m/%Y %H:%M') (UTC)."
+          
