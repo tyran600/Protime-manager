@@ -491,24 +491,54 @@ function applyWidgetPunches(){try{if(!window.AndroidNfc||!AndroidNfc.takePunches
 /* ====== Badge NFC : un passage = début, le suivant = fin ====== */
 let lastBadge=0,webNfcOn=false;
 function vibrate(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
-window.onBadge=function(id){id=String(id||'badge').toUpperCase();
+/* deux badges possibles : 'jour' (début / fin de journée) et 'pause' (début / fin de pause) */
+function badgeRoles(){if(!D.badgeRoles){D.badgeRoles={};(D.badges||[]).forEach(b=>D.badgeRoles[b]='jour')}return D.badgeRoles}
+function syncBadgeMode(){try{const r=Object.values(badgeRoles());if(window.AndroidNfc&&AndroidNfc.setBadgeMode)AndroidNfc.setBadgeMode(r.includes('pause')?'open':'punch')}catch(e){}}
+function backAfter(auto){if(auto&&window.AndroidNfc&&AndroidNfc.moveToBack)setTimeout(()=>{if(!sheetEl)AndroidNfc.moveToBack()},1800)}
+window.onBadge=function(id,auto){id=String(id||'badge').toUpperCase();
   if(Date.now()-lastBadge<5000)return; // évite la double lecture d'un même passage
-  if(!D.badges.length){openSheet(`<h3>Nouveau badge détecté</h3><p>Utiliser ce badge (<b>${esc(id)}</b>) pour pointer le début et la fin du travail ?</p>
-    <div class="stack"><button class="b" data-ok>Enregistrer mon badge</button><button class="b sec" data-x>Annuler</button></div>`,sh=>{
-      sh.querySelector('[data-ok]').onclick=()=>{D.badges.push(id);save();closeSheet();toast('🪪 Badge enregistré ! Repasse-le pour pointer.');render()};sh.querySelector('[data-x]').onclick=closeSheet});return}
-  if(!D.badges.includes(id)){vibrate([80,80,80]);toast('🚫 Ce badge n\'est pas le tien : pointage ignoré.');return}
+  const R=badgeRoles(),role=R[id];
+  if(!role){const has=Object.values(R);
+    if(has.includes('jour')&&has.includes('pause')){vibrate([80,80,80]);toast('🚫 Badge inconnu : pointage ignoré.');return}
+    openSheet(`<h3>🪪 Nouveau badge détecté</h3><p class="mu">À quoi va servir ce badge ?</p>
+    <div class="stack">${has.includes('jour')?'':'<button class="b" data-r="jour">🕐 Badge Journée<br><small style="font-weight:600;opacity:.85">début et fin de journée</small></button>'}
+    ${has.includes('pause')?'':'<button class="b sec" data-r="pause">☕ Badge Pause<br><small style="font-weight:600;opacity:.85">demande la durée de la pause</small></button>'}
+    <button class="b sec" data-x>Annuler</button></div>`,sh=>{
+      sh.querySelectorAll('[data-r]').forEach(bt=>bt.onclick=()=>{R[id]=bt.dataset.r;D.badges=Object.keys(R);save();syncBadgeMode();closeSheet();render();
+        toast(bt.dataset.r==='jour'?'🕐 Badge Journée enregistré ! Repasse-le pour commencer.':'☕ Badge Pause enregistré !')});
+      sh.querySelector('[data-x]').onclick=closeSheet});return}
   lastBadge=Date.now();const a=active();
   if(a.length>1){toast('⚠️ Plusieurs journées sont restées ouvertes : termine-les dans le Chrono.');return}
-  if(!a.length){startDay();vibrate(150);return}
   const s=a[0];
+  if(role==='pause'){
+    if(!s){vibrate([80,80,80]);toast('☕ Pas de journée en cours : passe d\'abord le badge Journée.');backAfter(auto);return}
+    const p=curPause(s);
+    if(p){ // pause chronométrée en cours : ce passage la termine
+      if(Date.now()-new Date(p.startTime)<15000){toast('⏳ Badge déjà passé il y a moins de 15 s : ignoré.');return}
+      p.endTime=new Date().toISOString();s.revision++;save();closeSheet();render();vibrate([150,100,150]);
+      toast('▶️ Reprise à '+hm(new Date())+' · pause de '+Math.round((new Date(p.endTime)-new Date(p.startTime))/60000)+' min');backAfter(auto);return}
+    vibrate(150);
+    openSheet(`<h3>☕ Combien de temps de pause ?</h3><p class="mu sm" style="margin-top:-6px">Badge passé à ${hm(new Date())}</p>
+    <div class="grid2">${[20,30,45,50,60].map(m=>`<button class="b" style="min-height:58px;font-size:18px" data-pm="${m}">${m===60?'1 h':m+' min'}</button>`).join('')}
+    <button class="b sec" style="min-height:58px" data-pc>⏱️ Chronométrer</button></div>
+    <p class="sm mu" style="margin:10px 2px 0">⏱️ Chronométrer : la pause commence maintenant, repasse le badge Pause à la fin.</p>
+    <div style="margin-top:12px"><button class="b sec" data-x>Annuler</button></div>`,sh=>{
+      sh.querySelectorAll('[data-pm]').forEach(bt=>bt.onclick=()=>{const m=+bt.dataset.pm;
+        s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:new Date().toISOString(),scheduled:true,deductionMinutes:m});s.revision++;save();closeSheet();render();
+        toast('☕ Pause de '+(m===60?'1 h':m+' min')+' déduite');backAfter(auto)});
+      sh.querySelector('[data-pc]').onclick=()=>{s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:null,scheduled:false});s.revision++;save();closeSheet();render();
+        toast('☕ Pause commencée à '+hm(new Date())+' · repasse le badge à la fin');backAfter(auto)};
+      sh.querySelector('[data-x]').onclick=()=>{closeSheet();backAfter(auto)}});
+    return}
+  if(!s){startDay();vibrate(150);toast('🕐 Journée commencée à '+hm(new Date()));backAfter(auto);return}
   if(Date.now()-new Date(s.startTime)<15000){toast('⏳ Badge déjà passé il y a moins de 15 s : ignoré.');return}
   const p=curPause(s);if(p)p.endTime=new Date().toISOString();
-  s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render();vibrate([150,100,150]);
-  };
+  s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render();vibrate([150,100,150]);toast('🏁 Journée terminée à '+hm(new Date()));backAfter(auto)};
 async function startWebNfc(){try{const r=new NDEFReader();await r.scan();webNfcOn=true;r.onreading=e=>onBadge(e.serialNumber);r.onreadingerror=()=>toast('😕 Badge mal lu, réessaie.');toast('📶 Lecteur prêt : approche ton badge.');render()}catch(e){toast('📵 NFC indisponible : '+(e.message||e))}}
 function badgeCard(){const native=!!window.AndroidNfc,web='NDEFReader' in window;
-  const reg=D.badges.length?`<div class="status ok"><span class="dot" style="background:var(--ok)"></span><div style="flex:1">Badge enregistré <span class="mu">· ${D.badges.map(esc).join(', ')}</span></div><button class="l" onclick="forgetBadge()">Oublier</button></div>`
-    :`<div class="status"><span class="dot" style="background:var(--mu)"></span>Aucun badge : passe-le au dos du téléphone pour l'enregistrer.</div>`;
+  const R=badgeRoles(),ids=Object.keys(R);
+  const reg=(ids.length?ids.map(id=>`<div class="status ok"><span class="dot" style="background:var(--ok)"></span><div style="flex:1">${R[id]==='pause'?'☕ Badge Pause':'🕐 Badge Journée'} <span class="mu">· ${esc(id)}</span></div><button class="l" onclick="forgetBadge('${esc(id)}')">Oublier</button></div>`).join(''):`<div class="status"><span class="dot" style="background:var(--mu)"></span>Aucun badge : passe-le au dos du téléphone pour l'enregistrer.</div>`)
+    +(ids.length===1?`<p class="sm mu" style="margin:4px 2px 8px">💡 Tu peux enregistrer un 2ᵉ badge pour les pauses : passe-le au dos du téléphone, appli ouverte.</p>`:'');
   let body='';
   if(native){const st=AndroidNfc.nfcState();
     if(st==='on')body=`<div class="status ok"><span class="dot" style="background:var(--ok)"></span>NFC du téléphone actif</div>`+a11yHtml();
@@ -517,7 +547,7 @@ function badgeCard(){const native=!!window.AndroidNfc,web='NDEFReader' in window
     body+=`<p class="sm mu" style="margin:10px 2px 0">Astuce : ajoute le widget <b>ProTime</b> sur l'écran d'accueil pour voir tes heures et pointer sans ouvrir l'appli.</p>`}
   else if(web)body=webNfcOn?`<div class="status ok"><span class="dot" style="background:var(--ok)"></span>Lecteur NFC actif</div>`:`<button class="b sec" onclick="startWebNfc()">${ico('nfc')} Activer le lecteur NFC</button>`;
   else body=`<p class="sm mu">Lecture du NFC indisponible ici : ouvre l'appli dans Chrome, ou utilise une étiquette NFC contenant l'adresse de l'appli suivie de <b>?badge=MONBADGE</b>.</p>`;
-  return `<div class="card"><h2>${ico('nfc')} Badge NFC</h2>${reg}${body}<p class="sm mu" style="margin:8px 2px 0">Un passage = début de journée, le suivant = fin.</p></div>`}
+  return `<div class="card"><h2>${ico('nfc')} Badge NFC</h2>${reg}${body}<p class="sm mu" style="margin:8px 2px 0">${Object.values(badgeRoles()).includes('pause')?'🕐 Badge Journée : début / fin de journée · ☕ Badge Pause : choisis la durée de la pause (20 min à 1 h). L\'appli s\'ouvre pour lire le badge puis se referme.':'Un passage = début de journée, le suivant = fin.'}</p></div>`}
 function a11yHtml(){try{const a=window.AndroidNfc;if(!a||!a.a11yState)return'';
   if(a.a11yState()==='on')return `<div class="status ok"><span class="dot" style="background:var(--ok)"></span>Badge automatique actif : ça pointe tout seul, sans ouvrir l'appli</div>`;
   return `<div class="status warn"><span class="dot" style="background:var(--warn)"></span>Badge automatique désactivé</div><button class="b" onclick="AndroidNfc.openA11ySettings()">Activer le badge automatique</button><p class="sm mu" style="margin:8px 2px 0">Choisis « ProTime – badge automatique » et active-le. Si c'est grisé : Paramètres → Applis → ProTimeManager → ⋮ → « Autoriser les paramètres restreints ».</p>`}catch(e){return''}}
@@ -527,7 +557,7 @@ function tagLaunchHtml(){try{const a=window.AndroidNfc;if(!a||!a.tagLaunchState)
 function autoOpenHtml(){try{const a=window.AndroidNfc;if(!a||!a.overlayState)return'';
   if(a.overlayState()==='on')return '<p class="sm" style="color:var(--ok)">✅ Ouverture automatique autorisée : le badge marche même appli fermée.</p><button class="l" onclick="AndroidNfc.openAppSettings()">Réglages de l\'appli (démarrage auto, batterie)</button>';
   return '<p class="sm" style="color:var(--warn)">Pour que l\'appli s\'ouvre toute seule quand tu badges, autorise « Afficher par-dessus les autres applis ».</p><button class="b" onclick="AndroidNfc.openOverlaySettings()">Autoriser l\'ouverture automatique</button><button class="l" onclick="AndroidNfc.openAppSettings()">Autres réglages de l\'appli (démarrage auto, batterie)</button>'}catch(e){return''}}
-function forgetBadge(){confirmBox('Oublier ce badge ?','Il ne servira plus à pointer.',()=>{D.badges=[];save();render()})}
+function forgetBadge(id){confirmBox('Oublier ce badge ?','Il ne servira plus à pointer.',()=>{const R=badgeRoles();if(id)delete R[id];else for(const k in R)delete R[k];D.badges=Object.keys(R);save();syncBadgeMode();render()})}
 
 
 /* ====== Scan des constantes (photo d'un tensiomètre / oxymètre) ====== */
@@ -745,7 +775,8 @@ try{const t=window.AndroidNfc&&AndroidNfc.takeImport&&AndroidNfc.takeImport();if
 try{const o=window.AndroidNfc&&AndroidNfc.takeOcr&&AndroidNfc.takeOcr();if(o)setTimeout(()=>onVitalsOcr(o),400)}catch(e){}
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{const q=new URLSearchParams(location.search||location.hash.slice(1)),ub=q.get('badge');if(ub){history.replaceState(null,'',location.pathname);setTimeout(()=>onBadge(ub),300)}}catch(e){}
-try{const b=window.AndroidNfc&&AndroidNfc.pendingBadge&&AndroidNfc.pendingBadge();if(b)setTimeout(()=>onBadge(b),300)}catch(e){}
+syncBadgeMode();
+try{const b=window.AndroidNfc&&AndroidNfc.pendingBadge&&AndroidNfc.pendingBadge();if(b)setTimeout(()=>onBadge(b,true),300)}catch(e){}
 </script>
 </body>
 </html>

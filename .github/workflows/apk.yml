@@ -710,6 +710,12 @@ jobs:
                       });
                   }
 
+                  /** 'punch' : un badge, pointage direct ; 'open' : deux badges, l'appli s'ouvre pour lire le badge. */
+                  @JavascriptInterface
+                  public void setBadgeMode(String mode) {
+                      getSharedPreferences(PtmWidget.PREFS, MODE_PRIVATE).edit().putString("badgeMode", mode).apply();
+                  }
+
                   @JavascriptInterface
                   public void moveToBack() {
                       runOnUiThread(() -> moveTaskToBack(true));
@@ -1038,7 +1044,10 @@ jobs:
           package com.protimemanager.app;
 
           import android.accessibilityservice.AccessibilityService;
+          import android.app.ActivityOptions;
           import android.app.Notification;
+          import android.app.PendingIntent;
+          import android.os.Build;
           import android.content.Context;
           import android.content.SharedPreferences;
           import android.os.Bundle;
@@ -1052,6 +1061,8 @@ jobs:
            * Il ne regarde que les notifications liées au NFC.
            */
           public class PtmA11yService extends AccessibilityService {
+
+              private long lastOpen = 0;
 
               @Override
               public void onAccessibilityEvent(AccessibilityEvent e) {
@@ -1074,8 +1085,27 @@ jobs:
                   if (!isNfc) return;
 
                   long now = System.currentTimeMillis();
-                  // sécurité : au moins 15 secondes entre deux pointages par badge (double lecture)
                   SharedPreferences p = getSharedPreferences(PtmWidget.PREFS, Context.MODE_PRIVATE);
+
+                  // deux badges (Journée + Pause) : il faut lire le badge, donc ouvrir l'appli via la notification
+                  if ("open".equals(p.getString("badgeMode", "punch")) && n.contentIntent != null) {
+                      if (now - lastOpen < 4000) return;
+                      lastOpen = now;
+                      try {
+                          if (Build.VERSION.SDK_INT >= 34) {
+                              ActivityOptions o = ActivityOptions.makeBasic();
+                              o.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                              n.contentIntent.send(this, 0, null, null, null, null, o.toBundle());
+                          } else {
+                              n.contentIntent.send();
+                          }
+                          return;
+                      } catch (Exception ignored) {
+                          // en cas d'échec : pointage simple comme le widget
+                      }
+                  }
+
+                  // sécurité : au moins 15 secondes entre deux pointages par badge (double lecture)
                   if (now - p.getLong("lastPunchAt", 0) < 15000) return;
 
                   if (PtmWidget.addPunch(this, now)) {
