@@ -141,6 +141,17 @@ textarea{min-height:76px}
 .modal.full{align-items:stretch;background:var(--card)}
 .modal.full .sheet{max-height:none;height:100%;max-width:none;border-radius:0;padding:0 18px calc(24px + env(safe-area-inset-bottom));animation:fade .15s}
 .modal.full .sheet::before{display:none}
+.cf label{margin:0 0 3px;font-size:11.5px}
+.cf input,.cf textarea{padding:8px 10px;border-radius:10px;min-height:40px}
+.cf textarea{min-height:52px}
+.cfi{min-width:0}.cfi.wide{margin-bottom:8px}
+.cfg{display:grid;grid-template-columns:1fr 1fr;gap:8px 8px;margin-bottom:8px}
+.cfr{display:flex;gap:6px}.cfr input{min-width:0;flex:1}.cfr .b{flex:0 0 44px;width:44px;padding:0;min-height:40px}
+.cfscan{display:grid;grid-template-columns:1.3fr 48px 1.7fr;gap:6px;margin-bottom:8px;align-items:stretch}
+.cfscan .b{min-height:42px;padding:6px 8px;font-size:14px}.cfscan .seg{gap:6px}.cfscan .sg span{padding:10px 4px;font-size:13px}
+.cfck{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.cfck .sg span{padding:9px 4px;font-size:12.5px}
+.modal.full .sheet:has(.cf){padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.cf ~ #frbox,.cf #frbox{margin-bottom:8px}
 .fhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 -18px 12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card);border-bottom:1px solid var(--bd)}
 .fhead b{flex:1;font-size:18px;font-weight:800}
 .fhead .x{width:42px;height:42px;border-radius:12px;border:0;background:var(--soft);color:var(--tx);font-size:18px}
@@ -435,12 +446,28 @@ function constSummary(f){const p=[];
 let constArm='taD';
 const ficheTitle=d=>pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+hm(d);
 function editConst(id,auto){const c=id?D.constantes.find(x=>x.id===id):null,f=c?c.champs:{rythme:true,pouls:true};const n=c?new Date(c.createdAt):new Date();
-  const scanBox=canScan()?`<div class="pbox" style="margin:0 0 6px;background:var(--soft)"><div class="sm" style="font-weight:700;margin-bottom:8px">📷 Remplir avec une photo de l'appareil</div>
-    <div class="seg" style="margin-bottom:10px"><label class="sg"><input type="radio" name="arm" value="taD" ${constArm==='taD'?'checked':''}><span>💪 Bras droit</span></label><label class="sg"><input type="radio" name="arm" value="taG" ${constArm==='taG'?'checked':''}><span>💪 Bras gauche</span></label></div>
-    <div class="grid2"><button class="b" data-ph>${ico('camera')} Photo</button><button class="b sec" data-ga>${ico('image')} Galerie</button></div></div>`:'';
-  openSheet(`<div class="fhead"><button class="x" data-x2 aria-label="Fermer">✕</button><b>🩺 ${c?'Modifier la fiche':'Nouvelle fiche'}</b><button class="ok" data-sv2>💾 Enregistrer</button></div><label style="margin-top:0">📅 Date et heure de la fiche</label><input type="datetime-local" id="cdt" value="${toInput(n.toISOString())}" style="margin-bottom:12px">${scanBox}
-  ${CF.map(([k,l,t,ph])=>k==='fr'?`<label>${l}</label><div class="row"><input data-f="fr" type="number" inputmode="numeric" value="${esc(f.fr)}" placeholder="ex. 16"><button class="b sec" type="button" style="flex:0 0 auto;width:auto;padding:12px 14px" data-frc>⏱️ Compter</button></div><div id="frbox"></div>`:k==='gly'?`<label>${l} <span class="mu">· heure de la mesure</span></label><div class="row"><input data-f="gly" placeholder="${ph}" value="${esc(f.gly)}"><input data-f="glyH" type="time" style="flex:0 0 112px" value="${esc(f.glyH||(c?'':hm(new Date())))}"></div>`:t==='check'?`<label class="ck"><input type="checkbox" data-f="${k}" ${f[k]?'checked':''}>${l}</label>`:t==='area'?`<label>${l}</label><textarea data-f="${k}">${esc(f[k])}</textarea>`:`<label>${l}</label><input data-f="${k}" ${t==='number'?'type="number" step="any" inputmode="decimal"':''} placeholder="${ph}" value="${esc(f[k])}">`).join('')}
-  <div class="stack" style="margin-top:14px"><button class="b" data-sv>💾 Enregistrer la fiche</button><button class="b sec" data-x>Annuler</button></div>`,sh=>{
+  const L=k=>(CF.find(x=>x[0]===k)||[])[1]||k;
+  const inp=(k,lab,ty,ph)=>`<div class="cfi"><label>${lab}</label><input data-f="${k}" ${ty==='n'?'type="number" step="any" inputmode="decimal"':''} placeholder="${ph||''}" value="${esc(f[k])}"></div>`;
+  const scanBox=canScan()?`<div class="cfscan"><button class="b" data-ph>${ico('camera')} Photo</button><button class="b sec" data-ga>${ico('image')}</button>
+    <div class="seg"><label class="sg"><input type="radio" name="arm" value="taD" ${constArm==='taD'?'checked':''}><span>Bras D</span></label><label class="sg"><input type="radio" name="arm" value="taG" ${constArm==='taG'?'checked':''}><span>Bras G</span></label></div></div>`:'';
+  openSheet(`<div class="fhead"><button class="x" data-x2 aria-label="Fermer">✕</button><b>🩺 ${c?'Modifier':'Nouvelle fiche'}</b><button class="ok" data-sv2>💾 Enregistrer</button></div>
+  <div class="cf">
+  <div class="cfi wide"><label>📅 Date et heure</label><input type="datetime-local" id="cdt" value="${toInput(n.toISOString())}"></div>
+  ${scanBox}
+  <div class="cfg">
+    ${inp('taD','🩺 TA droit','t','125/80')}${inp('taG','🩺 TA gauche','t','130/85')}
+    ${inp('fc','❤️ Pouls bpm','n','')}${inp('spo2','🫁 SpO2 %','n','')}
+    <div class="cfi"><label>🌬️ FR /min</label><div class="cfr"><input data-f="fr" type="number" inputmode="numeric" value="${esc(f.fr)}" placeholder=""><button class="b sec" type="button" data-frc aria-label="Compter">⏱️</button></div></div>
+    ${inp('temp','🌡️ Temp. °C','n','')}
+    <div class="cfi"><label>🩸 Glycémie · heure</label><div class="cfr"><input data-f="gly" placeholder="1,05" value="${esc(f.gly)}"><input data-f="glyH" type="time" style="flex:0 0 92px;padding:8px 4px" value="${esc(f.glyH||(c?'':hm(new Date())))}"></div></div>
+    ${inp('ace','🧪 Acétone','t','')}
+  </div>
+  <div id="frbox"></div>
+  <div class="cfck"><label class="sg"><input type="checkbox" data-f="rythme" ${f.rythme?'checked':''}><span>💓 Rythme régulier</span></label><label class="sg"><input type="checkbox" data-f="pouls" ${f.pouls?'checked':''}><span>✋ Pouls bien perçu</span></label></div>
+  ${inp('meta','🔬 Autres résultats','t','Résultat + unité, bandelette…').replace('class="cfi"','class="cfi wide"')}
+  <div class="cfi wide"><label>📝 Notes</label><textarea data-f="notes" rows="2">${esc(f.notes)}</textarea></div>
+  </div>
+  <button data-sv hidden></button><button data-x hidden></button>`,sh=>{
     sh.dataset.form='const';sheetEl.classList.add('full');
     sh.querySelector('[data-x]').onclick=closeSheet;sh.querySelector('[data-x2]').onclick=closeSheet;
     sh.querySelector('[data-sv2]').onclick=()=>sh.querySelector('[data-sv]').click();
