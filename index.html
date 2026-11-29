@@ -173,7 +173,6 @@ function vHome(){const t=new Date(),sh=D.shifts[dk(t)];
   <div class="card"><h2>Chronomètre</h2>${workControls()}<p class="between sm" style="margin:12px 0 0"><span class="mu">Total travaillé aujourd'hui</span><b id="dt">${dur(dayTotal(t)/60000)}</b></p></div>
   ${weekCard()}
   ${badgeCard()}
-  ${updateCard()}
   <div class="card"><h2>Accès rapide</h2><div class="grid2">
   <button class="b sec" onclick="go('planning')">📅 Planning</button><button class="b sec" onclick="go('chrono')">⏱️ Sessions</button>
   <button class="b sec" onclick="go('meds')">💊 Médicaments</button><button class="b sec" onclick="editConst()">🩺 Nouvelle fiche</button></div></div>`}
@@ -321,11 +320,6 @@ function editConst(id){const c=id?D.constantes.find(x=>x.id===id):null,f=c?c.cha
 
 
 
-
-/* ====== Mise à jour de l'appli Android ====== */
-const APK_URL='https://github.com/tyran600/Protime-manager/releases/download/apk/ProTimeManager.apk';
-function updateCard(){try{if(!window.AndroidNfc||!AndroidNfc.openUrl)return'';const v=AndroidNfc.appVersion?AndroidNfc.appVersion():'';
-  return `<div class="card"><h2>Mise à jour</h2><p class="sm mu" style="margin-top:0">Version installée : <b>${esc(v)||'?'}</b>. Télécharge la dernière version puis installe-la par-dessus : tes données sont conservées.</p><button class="b sec" onclick="AndroidNfc.openUrl(APK_URL)">⬇️ Mettre à jour l'appli</button></div>`}catch(e){return''}}
 
 /* ====== Widget d'écran d'accueil (appli Android) ====== */
 function publishWidget(){try{if(!window.AndroidNfc||!AndroidNfc.publishSummary)return;const s=active()[0],n=new Date();
