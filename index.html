@@ -127,6 +127,8 @@ textarea{min-height:76px}
 .fab svg{width:26px;height:26px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sg{margin:0}.sg input{position:absolute;opacity:0;pointer-events:none}.sg span{display:block;text-align:center;padding:12px;border-radius:12px;border:1.5px solid var(--bd);font-weight:700;color:var(--tx);background:var(--soft)}.sg input:checked+span{border-color:var(--p);background:var(--ibg);color:var(--p)}
 .pal.hs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pal.hs::-webkit-scrollbar{display:none}.pal.hs button{flex:none;white-space:nowrap}
+.star{border:0;background:none;font-size:26px;line-height:1;padding:4px 6px;color:var(--mu)}.star.on{color:#f2b100}
+.card.adr.fav{box-shadow:inset 0 0 0 2px #f2b10066,var(--sh)}
 .srch{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:4px 14px;box-shadow:var(--sh);color:var(--mu)}
 .srch input{border:0;background:transparent;padding:12px 0;box-shadow:none}.srch input:focus{background:transparent}
 .adr .acat{font-size:12px;font-weight:800;letter-spacing:.01em}.adr .anom{font-size:17px;font-weight:800;margin:2px 0}
@@ -561,14 +563,17 @@ function mapsUrl(a){return 'https://www.google.com/maps/dir/?api=1&travelmode=dr
 function goMaps(id){const a=D.adresses.find(x=>x.id===id);if(!a)return;a.uses=(a.uses||0)+1;a.lastUse=Date.now();save();
   const u=mapsUrl(a);if(window.AndroidNfc&&AndroidNfc.openUrl)AndroidNfc.openUrl(u);else window.open(u,'_blank')}
 function adrList(){const q=normTxt(adrQ);
-  return D.adresses.filter(a=>(!adrCat||a.cat===adrCat)&&(!q||normTxt(a.nom+' '+a.adresse+' '+(a.note||'')).includes(q)))
-    .sort((a,b)=>(b.uses||0)-(a.uses||0)||(a.km??999)-(b.km??999)||a.nom.localeCompare(b.nom))}
+  return D.adresses.filter(a=>(!adrCat||(adrCat==='fav'?a.fav:a.cat===adrCat))&&(!q||normTxt(a.nom+' '+a.adresse+' '+(a.note||'')).includes(q)))
+    .sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||(b.uses||0)-(a.uses||0)||(a.km??999)-(b.km??999)||a.nom.localeCompare(b.nom))}
+function toggleFav(id){const a=D.adresses.find(x=>x.id===id);if(!a)return;a.fav=!a.fav;save();
+  const l=document.getElementById('adrl');if(l)l.innerHTML=adrItems();const p=document.querySelector('.pal.hs');if(p&&tab==='adr')render();
+  toast(a.fav?'⭐ Ajoutée aux favoris : '+a.nom:'☆ Retirée des favoris.')}
 function adrItems(){const L=adrList();
   if(!D.adresses.length)return `<div class="card"><div class="empty"><span>${ico('pin')}</span>Aucune adresse enregistrée.<br>Ajoute ta première adresse avec +.</div></div>`;
   if(!L.length)return `<div class="card"><div class="empty"><span>${ico('search')}</span>Aucune adresse ne correspond.</div></div>`;
-  return L.map(a=>{const c=CATS[a.cat]||CATS.autre;return `<div class="card adr">
+  return L.map(a=>{const c=CATS[a.cat]||CATS.autre;return `<div class="card adr ${a.fav?'fav':''}">
     <div class="between" style="align-items:flex-start"><div style="min-width:0"><div class="acat" style="color:${c[2]}">${c[0]} ${c[1]}</div><div class="anom">${esc(a.nom)}</div><div class="sm mu">${esc(a.adresse)}</div>${a.km!=null?`<div class="sm mu">📏 ${String(a.km).replace('.',',')} km de Tours${a.tel?` · ☎️ <a href="tel:${esc(a.tel)}" style="color:inherit">${esc(a.tel.replace(/(\d{2})(?=\d)/g,'$1 '))}</a>`:''}</div>`:''}</div>
-    <button class="l" onclick="editAdr('${a.id}')">✏️</button></div>
+    <div style="display:flex;flex:none"><button class="star ${a.fav?'on':''}" onclick="toggleFav('${a.id}')" aria-label="Favori">${a.fav?'★':'☆'}</button><button class="l" onclick="editAdr('${a.id}')">✏️</button></div></div>
     ${(a.codes||[]).length?`<div class="codes">${a.codes.map(k=>`<span class="code"><small>${esc(k.l||'Code')}</small><b>${esc(k.v)}</b></span>`).join('')}</div>`:''}
     ${a.note?`<div class="sm mu" style="margin-top:8px;white-space:pre-wrap">📝 ${esc(a.note)}</div>`:''}
     <button class="b" style="margin-top:12px" onclick="goMaps('${a.id}')">${ico('nav')} Y aller avec Maps</button></div>`}).join('')}
@@ -580,7 +585,7 @@ function importLieux(){const R=lieuxRestants();if(!R.length){toast('✅ Tous les
     save();tab='adr';render();toast('✅ '+R.length+' établissements ajoutés.')},'Ajouter')}
 function vAdr(){const cnt=k=>D.adresses.filter(a=>a.cat===k).length;
   return `<div class="srch">${ico('search')}<input id="adrq" placeholder="Rechercher un nom, une rue, une ville…" value="${esc(adrQ)}"></div>
-  <div class="pal hs" style="margin:10px -14px 12px;padding:4px 14px"><button class="${adrCat===''?'sel':''}" style="background:#1f4fd8" onclick="adrCat='';render()">Toutes ${D.adresses.length}</button>
+  <div class="pal hs" style="margin:10px -14px 12px;padding:4px 14px"><button class="${adrCat===''?'sel':''}" style="background:#1f4fd8" onclick="adrCat='';render()">Toutes ${D.adresses.length}</button><button class="${adrCat==='fav'?'sel':''}" style="background:#f2b100" onclick="adrCat='fav';render()">⭐ Favoris ${D.adresses.filter(a=>a.fav).length}</button>
   ${Object.entries(CATS).map(([k,c])=>`<button class="${adrCat===k?'sel':''}" style="background:${c[2]}" onclick="adrCat='${k}';render()">${c[0]} ${c[1]} ${cnt(k)}</button>`).join('')}</div>
   <div class="grid2" style="margin-bottom:12px"><button class="b" onclick="editAdr()">${ico('plus')} Nouvelle adresse</button>${lieuxRestants().length?`<button class="b sec" onclick="importLieux()">📥 Lieux de Tours (${lieuxRestants().length})</button>`:`<button class="b sec" disabled>✅ Lieux de Tours ajoutés</button>`}</div>
   <div id="adrl">${adrItems()}</div><button class="fab" onclick="editAdr()">${ico('plus')}</button>`}
@@ -590,6 +595,7 @@ function editAdr(id){const a=id?D.adresses.find(x=>x.id===id):null;let codes=a?J
   const html=()=>`<h3>📍 ${a?'Modifier l\'adresse':'Nouvelle adresse'}</h3>
   <label>Catégorie</label><div class="catg">${Object.entries(CATS).map(([k,c])=>`<button type="button" class="${cat===k?'on':''}" data-cat="${k}">${c[0]}<span>${c[1]}</span></button>`).join('')}</div>
   <label>Nom *</label><input id="an" value="${esc(a?.nom)}" placeholder="ex. CHU Trousseau – urgences">
+  <label class="ck"><input type="checkbox" id="afav" ${a?.fav?'checked':''}>⭐ Mettre en favori (en haut de la liste)</label>
   <label>Adresse *</label><textarea id="aa" style="min-height:60px" placeholder="N°, rue, code postal, ville">${esc(a?.adresse)}</textarea>
   <label>🔑 Codes d'accès</label><datalist id="codelbl">${CODE_LBL.map(x=>`<option value="${x}">`).join('')}</datalist><div id="cr">${codeRows()}</div>
   <button class="b sec" style="margin-top:8px" data-ca>${ico('plus')} Ajouter un code</button>
@@ -604,7 +610,7 @@ function editAdr(id){const a=id?D.adresses.find(x=>x.id===id):null;let codes=a?J
     const del=sh.querySelector('[data-del]');if(del)del.onclick=()=>confirmBox('Supprimer cette adresse ?',a.nom,()=>{D.adresses=D.adresses.filter(x=>x.id!==a.id);save();render();toast('🗑️ Adresse supprimée.')});
     sh.querySelector('[data-sv]').onclick=()=>{read(sh);const nom=sh.querySelector('#an').value.trim(),adresse=sh.querySelector('#aa').value.trim().replace(/\s*\n\s*/g,', ');
       if(!nom){toast('✏️ Indique le nom du lieu.');return}if(!adresse){toast('📍 Indique l\'adresse.');return}
-      const o={nom,adresse,cat,codes:codes.filter(k=>k.v),note:sh.querySelector('#ao').value.trim()};
+      const o={nom,adresse,cat,codes:codes.filter(k=>k.v),note:sh.querySelector('#ao').value.trim(),fav:sh.querySelector('#afav').checked};
       if(a)Object.assign(a,o);else D.adresses.push({id:uid(),uses:0,...o});
       save();closeSheet();tab='adr';render();toast(a?'✅ Adresse modifiée.':'✅ Adresse ajoutée.')}};
   openSheet(html(),bind)}
