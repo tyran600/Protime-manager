@@ -160,6 +160,20 @@ jobs:
                       android:taskAffinity=""
                       android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+                  <!-- Badge automatique (appuie sur la notification NFC du téléphone) -->
+                  <service
+                      android:name=".PtmA11yService"
+                      android:exported="true"
+                      android:label="ProTime – badge automatique"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/ptm_accessibility" />
+                  </service>
+
                   <!-- Widget d'écran d'accueil -->
                   <receiver
                       android:name=".PtmWidget"
@@ -255,7 +269,8 @@ jobs:
                   web.addJavascriptInterface(new NfcBridge(), "AndroidNfc");
 
                   nfc = NfcAdapter.getDefaultAdapter(this);
-                  Intent self = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  Intent self = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                          .putExtra("ptm_fg", true);
                   int flags = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
                   nfcPendingIntent = PendingIntent.getActivity(this, 0, self, flags);
 
@@ -319,8 +334,10 @@ jobs:
                   // évite de rejouer le badge si l'activité est recréée
                   intent.setAction(Intent.ACTION_MAIN);
 
+                  // lancé par un badge alors que l'appli n'était pas à l'écran : elle repartira en arrière-plan
+                  boolean auto = !intent.getBooleanExtra("ptm_fg", false);
                   if (live && pageLoaded) {
-                      final String js = "try{window.onBadge&&onBadge('" + hex + "')}catch(e){}";
+                      final String js = "try{window.onBadge&&onBadge('" + hex + "'," + auto + ")}catch(e){}";
                       web.post(() -> web.evaluateJavascript(js, null));
                   } else {
                       pendingBadge = hex;
@@ -389,6 +406,36 @@ jobs:
                               openAppDetails();
                           }
                       });
+                  }
+
+                  @JavascriptInterface
+                  public String a11yState() {
+                      try {
+                          String list = Settings.Secure.getString(getContentResolver(),
+                                  Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                          String me = getPackageName() + "/" + PtmA11yService.class.getName();
+                          String meShort = getPackageName() + "/.PtmA11yService";
+                          if (list != null && (list.contains(me) || list.contains(meShort))) return "on";
+                          return "off";
+                      } catch (Exception e) {
+                          return "off";
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void openA11ySettings() {
+                      runOnUiThread(() -> {
+                          try {
+                              startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                          } catch (Exception e) {
+                              openAppDetails();
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void moveToBack() {
+                      runOnUiThread(() -> moveTaskToBack(true));
                   }
 
                   @JavascriptInterface
@@ -709,6 +756,71 @@ jobs:
               }
           }
           EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/java/com/protimemanager/app/PtmA11yService.java')"
+          cat > 'android/app/src/main/java/com/protimemanager/app/PtmA11yService.java' <<'EOF_PTM'
+          package com.protimemanager.app;
+
+          import android.accessibilityservice.AccessibilityService;
+          import android.app.Notification;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.os.Bundle;
+          import android.os.Parcelable;
+          import android.view.accessibility.AccessibilityEvent;
+
+          /**
+           * Badge automatique : quand le téléphone affiche sa notification
+           * « NFC tag discovered » (badge passé), ce service fait comme le bouton
+           * du widget : il pointe le début ou la fin de journée, sans ouvrir l'appli.
+           * Il ne regarde que les notifications liées au NFC.
+           */
+          public class PtmA11yService extends AccessibilityService {
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent e) {
+                  if (e == null || e.getEventType() != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) return;
+                  Parcelable data = e.getParcelableData();
+                  if (!(data instanceof Notification)) return;
+                  Notification n = (Notification) data;
+
+                  String pkg = e.getPackageName() == null ? "" : e.getPackageName().toString().toLowerCase();
+                  if (pkg.equals(getPackageName())) return;
+                  String title = "", text = "";
+                  Bundle x = n.extras;
+                  if (x != null) {
+                      CharSequence t = x.getCharSequence(Notification.EXTRA_TITLE);
+                      CharSequence b = x.getCharSequence(Notification.EXTRA_TEXT);
+                      title = t == null ? "" : t.toString().toLowerCase();
+                      text = b == null ? "" : b.toString().toLowerCase();
+                  }
+                  boolean isNfc = pkg.contains("nfc") || title.contains("nfc") || text.contains("nfc");
+                  if (!isNfc) return;
+
+                  long now = System.currentTimeMillis();
+                  // sécurité : au moins 1 minute entre deux pointages par badge (double lecture)
+                  SharedPreferences p = getSharedPreferences(PtmWidget.PREFS, Context.MODE_PRIVATE);
+                  if (now - p.getLong("lastPunchAt", 0) < 60000) return;
+
+                  if (PtmWidget.addPunch(this, now)) {
+                      PtmWidget.vibrate(this);
+                  }
+                  PtmWidget.updateAll(this);
+              }
+
+              @Override
+              public void onInterrupt() { }
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/xml/ptm_accessibility.xml')"
+          cat > 'android/app/src/main/res/xml/ptm_accessibility.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeNotificationStateChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:notificationTimeout="50"
+              android:canRetrieveWindowContent="false"
+              android:description="@string/a11y_desc" />
+          EOF_PTM
           mkdir -p "$(dirname 'android/app/src/main/res/layout/ptm_widget.xml')"
           cat > 'android/app/src/main/res/layout/ptm_widget.xml' <<'EOF_PTM'
           <?xml version="1.0" encoding="utf-8"?>
@@ -859,6 +971,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <string name="widget_desc">Heures du jour, de la semaine, heures supp et pointage</string>
+              <string name="a11y_desc">Badge automatique : quand tu passes ton badge et que le téléphone affiche « NFC tag discovered », ProTimeManager pointe tout seul le début ou la fin de journée, comme le bouton du widget, sans ouvrir l\'appli. Ne regarde que les notifications liées au NFC.</string>
           </resources>
           EOF_PTM
           mkdir -p android/app/src/main/assets android/app/src/main/res/mipmap-xxxhdpi
