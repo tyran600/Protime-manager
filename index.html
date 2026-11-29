@@ -145,6 +145,10 @@ textarea{min-height:76px}
 .fhead b{flex:1;font-size:18px;font-weight:800}
 .fhead .x{width:42px;height:42px;border-radius:12px;border:0;background:var(--soft);color:var(--tx);font-size:18px}
 .fhead .ok{border:0;border-radius:12px;padding:11px 14px;background:var(--p);color:#fff;font-weight:800;font-size:14px}
+.frc{margin-top:10px;padding:12px;border-radius:16px;background:var(--soft);border:1.5px solid var(--bd)}
+.frtop{display:flex;align-items:center;gap:8px}.frmid{display:flex;justify-content:space-between;align-items:flex-end;margin:12px 4px}
+.frt{font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.frt small{font-size:16px;color:var(--mu)}
+.frbig{min-height:64px;font-size:18px}
 .kv{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;border-bottom:1px dashed var(--bd)}.kv:last-child{border-bottom:0}
 .empty{text-align:center;padding:26px 10px;color:var(--mu)}
 .empty span{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--ibg);color:var(--p);margin:0 auto 10px}
@@ -405,7 +409,7 @@ function checkMedReminders(){const now=new Date();
       try{if('Notification' in window&&Notification.permission==='granted')new Notification('Péremption des médicaments',{body:txt});else toast(txt)}catch(e){toast(txt)}}}}
 
 /* --- Constantes --- */
-const CF=[['taD','🩺 Tension bras droit','text','ex. 125/80'],['taG','🩺 Tension bras gauche','text','ex. 130/85'],['fc','❤️ Pouls (bpm)','number',''],['spo2','🫁 SpO2 (%)','number',''],['rythme','💓 Rythme régulier (décoche si irrégulier)','check'],['pouls','✋ Pouls bien perçu (décoche si mal perçu)','check'],['temp','🌡️ Température (°C)','number',''],['gly','🩸 Glycémie','text','ex. 1,05 g/L'],['ace','🧪 Acétone','text',''],['meta','🔬 Autres résultats','text','Résultat et unité ou lecture de la bandelette'],['notes','📝 Notes / observations','area','']];
+const CF=[['taD','🩺 Tension bras droit','text','ex. 125/80'],['taG','🩺 Tension bras gauche','text','ex. 130/85'],['fc','❤️ Pouls (bpm)','number',''],['spo2','🫁 SpO2 (%)','number',''],['fr','🌬️ Fréquence respiratoire (/min)','number',''],['rythme','💓 Rythme régulier (décoche si irrégulier)','check'],['pouls','✋ Pouls bien perçu (décoche si mal perçu)','check'],['temp','🌡️ Température (°C)','number',''],['gly','🩸 Glycémie','text','ex. 1,05 g/L'],['ace','🧪 Acétone','text',''],['meta','🔬 Autres résultats','text','Résultat et unité ou lecture de la bandelette'],['notes','📝 Notes / observations','area','']];
 function vConst(){const L=[...D.constantes].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
   return `${scanCard()}<div class="card">${L.length?'<div class="list">'+L.map(c=>{const f=c.champs;const bits=constSummary(f).filter(x=>!x.startsWith('📝')&&!x.startsWith('🔬')).join(' · ');
     return `<div class="it" onclick="viewConst('${c.id}')"><div class="ic" style="background:#ffe9ec;color:#e0435b">${ico('heart')}</div><div class="g"><b>${esc(c.titre)}</b><div class="sm mu">${esc(bits)||'—'}</div></div></div>`}).join('')+'</div>'
@@ -426,7 +430,7 @@ function shareConst(c){const d=new Date(c.createdAt),title='🩺 Constantes du '
 function constSummary(f){const p=[];
   if(f.taD)p.push('🩺 '+f.taD+' (droit)');if(f.taG)p.push('🩺 '+f.taG+' (gauche)');
   if(f.fc)p.push('❤️ '+f.fc+' bpm, '+(f.rythme?'régulier':'irrégulier')+', '+(f.pouls?'bien perçu':'mal perçu'));
-  if(f.spo2)p.push('🫁 '+f.spo2+' %');if(f.temp)p.push('🌡️ '+String(f.temp).replace('.',',')+' °C');if(f.gly)p.push('🩸 '+f.gly+(f.glyH?' à '+f.glyH:''));
+  if(f.spo2)p.push('🫁 '+f.spo2+' %');if(f.fr)p.push('🌬️ FR '+f.fr+'/min');if(f.temp)p.push('🌡️ '+String(f.temp).replace('.',',')+' °C');if(f.gly)p.push('🩸 '+f.gly+(f.glyH?' à '+f.glyH:''));
   if(f.ace)p.push('🧪 '+f.ace);if(f.meta)p.push('🔬 '+f.meta);if(f.notes)p.push('📝 '+f.notes);return p}
 let constArm='taD';
 const ficheTitle=d=>pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+hm(d);
@@ -435,7 +439,7 @@ function editConst(id,auto){const c=id?D.constantes.find(x=>x.id===id):null,f=c?
     <div class="seg" style="margin-bottom:10px"><label class="sg"><input type="radio" name="arm" value="taD" ${constArm==='taD'?'checked':''}><span>💪 Bras droit</span></label><label class="sg"><input type="radio" name="arm" value="taG" ${constArm==='taG'?'checked':''}><span>💪 Bras gauche</span></label></div>
     <div class="grid2"><button class="b" data-ph>${ico('camera')} Photo</button><button class="b sec" data-ga>${ico('image')} Galerie</button></div></div>`:'';
   openSheet(`<div class="fhead"><button class="x" data-x2 aria-label="Fermer">✕</button><b>🩺 ${c?'Modifier la fiche':'Nouvelle fiche'}</b><button class="ok" data-sv2>💾 Enregistrer</button></div><label style="margin-top:0">📅 Date et heure de la fiche</label><input type="datetime-local" id="cdt" value="${toInput(n.toISOString())}" style="margin-bottom:12px">${scanBox}
-  ${CF.map(([k,l,t,ph])=>k==='gly'?`<label>${l} <span class="mu">· heure de la mesure</span></label><div class="row"><input data-f="gly" placeholder="${ph}" value="${esc(f.gly)}"><input data-f="glyH" type="time" style="flex:0 0 112px" value="${esc(f.glyH||(c?'':hm(new Date())))}"></div>`:t==='check'?`<label class="ck"><input type="checkbox" data-f="${k}" ${f[k]?'checked':''}>${l}</label>`:t==='area'?`<label>${l}</label><textarea data-f="${k}">${esc(f[k])}</textarea>`:`<label>${l}</label><input data-f="${k}" ${t==='number'?'type="number" step="any" inputmode="decimal"':''} placeholder="${ph}" value="${esc(f[k])}">`).join('')}
+  ${CF.map(([k,l,t,ph])=>k==='fr'?`<label>${l}</label><div class="row"><input data-f="fr" type="number" inputmode="numeric" value="${esc(f.fr)}" placeholder="ex. 16"><button class="b sec" type="button" style="flex:0 0 auto;width:auto;padding:12px 14px" data-frc>⏱️ Compter</button></div><div id="frbox"></div>`:k==='gly'?`<label>${l} <span class="mu">· heure de la mesure</span></label><div class="row"><input data-f="gly" placeholder="${ph}" value="${esc(f.gly)}"><input data-f="glyH" type="time" style="flex:0 0 112px" value="${esc(f.glyH||(c?'':hm(new Date())))}"></div>`:t==='check'?`<label class="ck"><input type="checkbox" data-f="${k}" ${f[k]?'checked':''}>${l}</label>`:t==='area'?`<label>${l}</label><textarea data-f="${k}">${esc(f[k])}</textarea>`:`<label>${l}</label><input data-f="${k}" ${t==='number'?'type="number" step="any" inputmode="decimal"':''} placeholder="${ph}" value="${esc(f[k])}">`).join('')}
   <div class="stack" style="margin-top:14px"><button class="b" data-sv>💾 Enregistrer la fiche</button><button class="b sec" data-x>Annuler</button></div>`,sh=>{
     sh.dataset.form='const';sheetEl.classList.add('full');
     sh.querySelector('[data-x]').onclick=closeSheet;sh.querySelector('[data-x2]').onclick=closeSheet;
@@ -443,14 +447,32 @@ function editConst(id,auto){const c=id?D.constantes.find(x=>x.id===id):null,f=c?
     const ph=sh.querySelector('[data-ph]');if(ph){ph.onclick=()=>AndroidNfc.scanPhoto();sh.querySelector('[data-ga]').onclick=()=>AndroidNfc.scanPick();
       sh.querySelectorAll('input[name=arm]').forEach(r=>r.onchange=()=>{const from=constArm,to=r.value;constArm=to;
         const fi=sh.querySelector(`[data-f=${from}]`),ti=sh.querySelector(`[data-f=${to}]`);if(fi&&ti&&fi.value&&!ti.value&&fi.dataset.scan){ti.value=fi.value;ti.dataset.scan=1;fi.value='';delete fi.dataset.scan;flash(ti)}})}
+    sh.querySelector('[data-frc]').onclick=()=>frCounter(sh);
     const gl=sh.querySelector('[data-f=gly]'),gh=sh.querySelector('[data-f=glyH]');gl.addEventListener('input',()=>{if(gl.value&&!gh.value)gh.value=hm(new Date())});
     sh.querySelector('[data-sv]').onclick=()=>{const ch={};sh.querySelectorAll('[data-f]').forEach(i=>ch[i.dataset.f]=i.type==='checkbox'?i.checked:i.value.trim());if(!ch.gly)delete ch.glyH;
       const wv=sh.querySelector('#cdt').value,when=wv?new Date(wv):n;if(isNaN(when)){toast('📅 Date de la fiche invalide.');return}
-      if(!['taD','taG','fc','spo2','temp','gly','ace','meta','notes'].some(k=>ch[k])){toast('✏️ Remplis au moins une valeur avant d\'enregistrer.');return}
+      if(!['taD','taG','fc','spo2','fr','temp','gly','ace','meta','notes'].some(k=>ch[k])){toast('✏️ Remplis au moins une valeur avant d\'enregistrer.');return}
       for(const k of ['taD','taG'])if(ch[k]&&!/^\d{2,3}\s*\/\s*\d{2,3}$/.test(ch[k])){toast('🩺 Écris la tension sous la forme 128/82.');return}
       if(c)Object.assign(c,{champs:ch,titre:ficheTitle(when),createdAt:when.toISOString(),updatedAt:new Date().toISOString()});else D.constantes.push({id:uid(),titre:ficheTitle(when),champs:ch,createdAt:when.toISOString(),updatedAt:null});
       save();closeSheet();tab='const';render();toast((c?'✅ Fiche modifiée':'✅ Fiche enregistrée')+' :\n'+constSummary(ch).join('\n'))}});
   if(auto)setTimeout(()=>AndroidNfc.scanPhoto(),150)}
+
+/* ====== Chronomètre de fréquence respiratoire ====== */
+let frT=null;
+function frCounter(sh){const box=sh.querySelector('#frbox');if(frT){clearInterval(frT);frT=null}
+  let dur=30,n=0,left=0,run=false;
+  const draw=()=>{box.innerHTML=`<div class="frc"><div class="frtop"><div class="seg" style="flex:1;grid-template-columns:1fr 1fr"><label class="sg"><input type="radio" name="frd" value="30" ${dur===30?'checked':''} ${run?'disabled':''}><span>30 s</span></label><label class="sg"><input type="radio" name="frd" value="60" ${dur===60?'checked':''} ${run?'disabled':''}><span>60 s</span></label></div>
+    <button class="l" data-frx style="color:var(--bad)">✕</button></div>
+    <div class="frmid"><div><div class="frt">${run?left:dur}<small> s</small></div><div class="sm mu">${run?'Compte les respirations…':'Prêt'}</div></div><div style="text-align:right"><div class="frt">${n}</div><div class="sm mu">respiration${n>1?'s':''}</div></div></div>
+    ${run?`<button class="b frbig" data-frp>🌬️ + 1 respiration</button>`:`<button class="b frbig" data-frs>▶️ Démarrer ${dur} s</button>`}</div>`;
+    box.querySelectorAll('input[name=frd]').forEach(r=>r.onchange=()=>{dur=+r.value;draw()});
+    box.querySelector('[data-frx]').onclick=()=>{if(frT)clearInterval(frT);frT=null;box.innerHTML=''};
+    const st=box.querySelector('[data-frs]');if(st)st.onclick=()=>{run=true;n=0;left=dur;const end=Date.now()+dur*1000;draw();
+      frT=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));const t=box.querySelector('.frt');if(t)t.innerHTML=left+'<small> s</small>';
+        if(left<=0){clearInterval(frT);frT=null;const fr=Math.round(n*60/dur);const i=sh.querySelector('[data-f=fr]');i.value=fr;flash(i);
+          try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}box.innerHTML='';toast('🌬️ FR : '+fr+'/min ('+n+' respirations en '+dur+' s)')}},250)};
+    const pl=box.querySelector('[data-frp]');if(pl)pl.onclick=()=>{n++;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}const c=box.querySelectorAll('.frt')[1];if(c)c.textContent=n;const lb=box.querySelectorAll('.frmid .sm')[1];if(lb)lb.textContent='respiration'+(n>1?'s':'')}};
+  draw()}
 function flash(el){el.style.transition='background .6s';el.style.background='var(--okbg)';el.style.borderColor='var(--ok)';setTimeout(()=>{el.style.background='';el.style.borderColor=''},1400)}
 
 
@@ -705,7 +727,7 @@ window.onImportData=function(text){let o;try{o=JSON.parse(text)}catch(e){toast('
 let sheetEl=null;
 function openSheet(html,bind){closeSheet();sheetEl=document.createElement('div');sheetEl.className='modal';sheetEl.innerHTML=`<div class="sheet">${html}</div>`;
   sheetEl.addEventListener('click',e=>{if(e.target===sheetEl)closeSheet()});document.body.appendChild(sheetEl);bind&&bind(sheetEl.firstChild)}
-function closeSheet(){if(sheetEl){sheetEl.remove();sheetEl=null}}
+function closeSheet(){if(frT){clearInterval(frT);frT=null}if(sheetEl){sheetEl.remove();sheetEl=null}}
 function confirmBox(t,msg,ok,lbl){openSheet(`<h3>${t}</h3>${msg?`<p class="mu">${esc(msg)}</p>`:''}<div class="stack"><button class="b ${lbl?'':'bad'}" data-ok>${lbl||'Supprimer'}</button><button class="b sec" data-x>Annuler</button></div>`,sh=>{
   sh.querySelector('[data-ok]').onclick=()=>{ok();closeSheet()};sh.querySelector('[data-x]').onclick=closeSheet})}
 let toastT;function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),Math.max(3000,m.length*70))}
