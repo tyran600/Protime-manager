@@ -616,15 +616,18 @@ function vAdr(){const cnt=k=>D.adresses.filter(a=>a.cat===k).length;
   <div class="pal hs" style="margin:10px -14px 12px;padding:4px 14px"><button class="${adrCat===''?'sel':''}" style="background:#1f4fd8" onclick="adrCat='';render()">Toutes ${D.adresses.length}</button><button class="${adrCat==='fav'?'sel':''}" style="background:#f2b100" onclick="adrCat='fav';render()">⭐ Favoris ${D.adresses.filter(a=>a.fav).length}</button>
   ${Object.entries(CATS).map(([k,c])=>`<button class="${adrCat===k?'sel':''}" style="background:${c[2]}" onclick="adrCat='${k}';render()">${c[0]} ${c[1]} ${cnt(k)}</button>`).join('')}</div>
   <div class="grid2" style="margin-bottom:12px"><button class="b" onclick="editAdr()">${ico('plus')} Nouvelle adresse</button>${lieuxRestants().length?`<button class="b sec" onclick="importLieux()">📥 Lieux de Tours (${lieuxRestants().length})</button>`:`<button class="b sec" disabled>✅ Lieux de Tours ajoutés</button>`}</div>
-  <div id="adrl">${adrItems()}</div><button class="fab" onclick="editAdr()">${ico('plus')}</button>`}
-document.addEventListener('input',e=>{if(e.target.id==='adrq'){adrQ=e.target.value;const l=document.getElementById('adrl');if(l)l.innerHTML=adrItems()}});
-function editAdr(id){const a=id?D.adresses.find(x=>x.id===id):null;let codes=a?JSON.parse(JSON.stringify(a.codes||[])):[{l:'Digicode',v:''}];let cat=a?a.cat:(adrCat||'hopital');
+  <div id="onlw">${onlineBox()}</div><div id="adrl">${adrItems()}</div><button class="fab" onclick="editAdr()">${ico('plus')}</button>`}
+function onlineBox(){return adrQ.trim().length>=3?`<div class="card"><button class="b sec" onclick="runOnline()">🌐 Chercher « ${esc(adrQ.trim())} » sur internet</button><div id="onl"></div></div>`:''}
+document.addEventListener('input',e=>{if(e.target.id==='adrq'){adrQ=e.target.value;const l=document.getElementById('adrl');if(l)l.innerHTML=adrItems();const w=document.getElementById('onlw');if(w)w.innerHTML=onlineBox()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='adrq'&&e.key==='Enter'&&adrQ.trim().length>=3){e.target.blur();runOnline()}});
+function editAdr(id,pre){const a=id?D.adresses.find(x=>x.id===id):null;let geo=a&&a.lat?{lat:a.lat,lon:a.lon}:pre&&pre.lat?{lat:pre.lat,lon:pre.lon}:null;let codes=a?JSON.parse(JSON.stringify(a.codes||[])):[{l:'Digicode',v:''}];let cat=a?a.cat:(pre&&pre.cat)||(adrCat&&adrCat!=='fav'?adrCat:'hopital');
   const codeRows=()=>codes.map((k,i)=>`<div class="row" style="margin-top:8px"><input list="codelbl" data-cl="${i}" value="${esc(k.l)}" placeholder="Libellé" style="flex:0 0 42%"><input data-cv="${i}" value="${esc(k.v)}" placeholder="Code"><button class="l" data-cd="${i}" style="flex:0 0 auto;color:var(--bad)">✕</button></div>`).join('');
   const html=()=>`<h3>📍 ${a?'Modifier l\'adresse':'Nouvelle adresse'}</h3>
   <label>Catégorie</label><div class="catg">${Object.entries(CATS).map(([k,c])=>`<button type="button" class="${cat===k?'on':''}" data-cat="${k}">${c[0]}<span>${c[1]}</span></button>`).join('')}</div>
-  <label>Nom *</label><input id="an" value="${esc(a?.nom)}" placeholder="ex. CHU Trousseau – urgences">
+  ${a?'':`<label>🔍 Chercher le lieu sur internet</label><div class="row"><input id="aq" placeholder="ex. Domitys Tours, 12 rue Nationale Tours" value="${esc(pre?pre.nom:'')}"><button class="b" style="flex:0 0 auto;width:auto;padding:12px 14px" data-aq>Chercher</button></div><div id="aql"></div>`}
+  <label>Nom *</label><input id="an" value="${esc(a?.nom||pre?.nom||'')}" placeholder="ex. CHU Trousseau – urgences">
   <label class="ck"><input type="checkbox" id="afav" ${a?.fav?'checked':''}>⭐ Mettre en favori (en haut de la liste)</label>
-  <label>Adresse *</label><textarea id="aa" style="min-height:60px" placeholder="N°, rue, code postal, ville">${esc(a?.adresse)}</textarea>
+  <label>Adresse *</label><textarea id="aa" style="min-height:60px" placeholder="N°, rue, code postal, ville">${esc(a?.adresse||pre?.adresse||'')}</textarea>
   <label>🔑 Codes d'accès</label><datalist id="codelbl">${CODE_LBL.map(x=>`<option value="${x}">`).join('')}</datalist><div id="cr">${codeRows()}</div>
   <button class="b sec" style="margin-top:8px" data-ca>${ico('plus')} Ajouter un code</button>
   <label>📝 Note (étage, accès, service…)</label><textarea id="ao">${esc(a?.note)}</textarea>
@@ -635,13 +638,43 @@ function editAdr(id){const a=id?D.adresses.find(x=>x.id===id):null;let codes=a?J
     const rebind=()=>{sh.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{read(sh);codes.splice(+b.dataset.cd,1);sh.querySelector('#cr').innerHTML=codeRows();rebind()})};rebind();
     sh.querySelector('[data-ca]').onclick=()=>{read(sh);codes.push({l:'',v:''});sh.querySelector('#cr').innerHTML=codeRows();rebind();const ins=sh.querySelectorAll('[data-cl]');ins[ins.length-1].focus()};
     sh.querySelector('[data-x]').onclick=closeSheet;
+    const aq=sh.querySelector('[data-aq]');if(aq){let found=[];const go=async()=>{const q=sh.querySelector('#aq').value;if(q.trim().length<3){toast('🔍 Tape au moins 3 lettres.');return}
+      const box=sh.querySelector('#aql');box.innerHTML='<div class="empty">🔎 Recherche…</div>';try{found=await onlineSearch(q)}catch(e){found=[]}box.innerHTML=onlineHtml(found,'pick');
+      box.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const r=found[+b.dataset.pick];sh.querySelector('#an').value=r.nom;sh.querySelector('#aa').value=r.adresse;geo={lat:r.lat,lon:r.lon};
+        if(r.cat&&r.cat!=='autre'){cat=r.cat;sh.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x.dataset.cat===cat))}box.innerHTML='';flash(sh.querySelector('#an'));flash(sh.querySelector('#aa'))})};
+      aq.onclick=go;sh.querySelector('#aq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}})}
+    sh.querySelector('#aa').addEventListener('input',()=>{geo=null});
     const del=sh.querySelector('[data-del]');if(del)del.onclick=()=>confirmBox('Supprimer cette adresse ?',a.nom,()=>{D.adresses=D.adresses.filter(x=>x.id!==a.id);save();render();toast('🗑️ Adresse supprimée.')});
     sh.querySelector('[data-sv]').onclick=()=>{read(sh);const nom=sh.querySelector('#an').value.trim(),adresse=sh.querySelector('#aa').value.trim().replace(/\s*\n\s*/g,', ');
       if(!nom){toast('✏️ Indique le nom du lieu.');return}if(!adresse){toast('📍 Indique l\'adresse.');return}
-      const o={nom,adresse,cat,codes:codes.filter(k=>k.v),note:sh.querySelector('#ao').value.trim(),fav:sh.querySelector('#afav').checked};
+      const o={nom,adresse,cat,codes:codes.filter(k=>k.v),note:sh.querySelector('#ao').value.trim(),fav:sh.querySelector('#afav').checked,lat:geo?geo.lat:null,lon:geo?geo.lon:null};if(geo)o.km=Math.round(Math.hypot((geo.lat-47.394)*111,(geo.lon-0.685)*75)*10)/10;
       if(a)Object.assign(a,o);else D.adresses.push({id:uid(),uses:0,...o});
       save();closeSheet();tab='adr';render();toast(a?'✅ Adresse modifiée.':'✅ Adresse ajoutée.')}};
   openSheet(html(),bind)}
+
+
+/* ====== Recherche d'adresses sur internet (Base Adresse Nationale + OpenStreetMap) ====== */
+const OSM_CAT={hospital:'hopital',clinic:'clinique',doctors:'clinique',nursing_home:'ehpad',social_facility:'ehpad',retirement_home:'residence',assisted_living:'residence'};
+let onlineRes=[];
+async function onlineSearch(q){q=q.trim();if(q.length<3)return[];
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),9000);
+  const ph=fetch('https://photon.komoot.io/api/?lang=fr&limit=8&lat=47.394&lon=0.685&q='+encodeURIComponent(q),{signal:ctl.signal}).then(r=>r.json()).then(j=>(j.features||[]).filter(f=>!f.properties.countrycode||f.properties.countrycode==='FR').map(f=>{const p=f.properties,[lon,lat]=f.geometry.coordinates;
+    const rue=[p.housenumber,p.street].filter(Boolean).join(' ');const ville=[p.postcode,p.city||p.town||p.village].filter(Boolean).join(' ');
+    const nom=p.name||rue||ville;return{nom,adresse:[rue||(p.name&&p.name!==nom?p.name:''),ville].filter(Boolean).join(', ')||nom,lat,lon,cat:OSM_CAT[p.osm_value]||(/ehpad|maison de retraite/i.test(nom)?'ehpad':/r[ée]sidence/i.test(nom)?'residence':/clinique/i.test(nom)?'clinique':/h[ôo]pital|chu|chr/i.test(nom)?'hopital':'autre'),src:'osm'}})).catch(()=>[]);
+  const ban=fetch('https://api-adresse.data.gouv.fr/search/?limit=6&lat=47.394&lon=0.685&q='+encodeURIComponent(q),{signal:ctl.signal}).then(r=>r.json()).then(j=>(j.features||[]).map(f=>{const p=f.properties,[lon,lat]=f.geometry.coordinates;
+    return{nom:p.name,adresse:p.label,lat,lon,cat:'autre',src:'ban'}})).catch(()=>[]);
+  const [a,b]=await Promise.all([ph,ban]);clearTimeout(tm);
+  const out=[];for(const r of [...a,...b]){if(!r.lat||out.some(o=>Math.abs(o.lat-r.lat)<0.0003&&Math.abs(o.lon-r.lon)<0.0003))continue;
+    r.km=Math.round(Math.hypot((r.lat-47.394)*111,(r.lon-0.685)*75)*10)/10;out.push(r)}
+  return out.slice(0,10)}
+function onlineHtml(list,mode){if(!list.length)return `<div class="empty"><span>${ico('search')}</span>Aucun lieu trouvé. Essaie avec la ville (ex. « Domitys Tours »).</div>`;
+  return '<div class="list">'+list.map((r,i)=>{const c=CATS[r.cat]||CATS.autre;return `<div class="it"><div class="ic" style="background:${c[2]}22">${c[0]}</div><div class="g"><b>${esc(r.nom)}</b><div class="sm mu">${esc(r.adresse)}${r.km!=null?' · '+String(r.km).replace('.',',')+' km':''}</div></div>
+    ${mode==='pick'?`<button class="b" style="width:auto;min-height:40px;padding:8px 12px" data-pick="${i}">Choisir</button>`:`<div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="b" style="width:auto;min-height:38px;padding:6px 12px" onclick="addOnline(${i})">➕ Ajouter</button><button class="b sec" style="width:auto;min-height:38px;padding:6px 12px" onclick="goOnline(${i})">🧭 Y aller</button></div>`}</div>`}).join('')+'</div><p class="sm mu" style="margin:8px 2px 0">Sources : Base Adresse Nationale, OpenStreetMap.</p>'}
+async function runOnline(){const box=document.getElementById('onl');if(!box)return;const q=adrQ;
+  box.innerHTML='<div class="empty">🔎 Recherche de « '+esc(q)+' »…</div>';
+  try{onlineRes=await onlineSearch(q);if(adrQ!==q)return;box.innerHTML=onlineHtml(onlineRes,'list')}catch(e){box.innerHTML='<div class="empty">📵 Pas de connexion internet.</div>'}}
+function addOnline(i){const r=onlineRes[i];if(r)editAdr(null,r)}
+function goOnline(i){const r=onlineRes[i];if(!r)return;const u='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+r.lat+','+r.lon;if(window.AndroidNfc&&AndroidNfc.openUrl)AndroidNfc.openUrl(u);else window.open(u,'_blank')}
 
 /* ====== Réglages, sauvegarde et restauration ====== */
 function parseTarget(v){v=String(v).trim().replace(',','.');let m=v.match(/^(\d{1,2})\s*[h:]\s*(\d{0,2})$/i);if(m)return (+m[1])*60+(+(m[2]||0));

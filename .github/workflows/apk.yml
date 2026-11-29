@@ -105,6 +105,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+              <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.NFC" />
               <uses-permission android:name="android.permission.VIBRATE" />
               <!-- permet à l'appli de s'ouvrir toute seule au passage du badge -->
