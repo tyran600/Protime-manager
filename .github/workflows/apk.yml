@@ -367,6 +367,30 @@ jobs:
                       return nfc.isEnabled() ? "on" : "off";
                   }
 
+                  /** Android 16+ : l'utilisateur autorise-t-il l'appli à s'ouvrir via un badge ? */
+                  @JavascriptInterface
+                  public String tagLaunchState() {
+                      if (nfc == null) return "na";
+                      try {
+                          Object r = NfcAdapter.class.getMethod("isTagIntentAllowed").invoke(nfc);
+                          return Boolean.TRUE.equals(r) ? "on" : "off";
+                      } catch (Throwable e) {
+                          return "na";
+                      }
+                  }
+
+                  /** Ouvre la demande système « Lancer via NFC » pour cette appli. */
+                  @JavascriptInterface
+                  public void openTagLaunchSettings() {
+                      runOnUiThread(() -> {
+                          try {
+                              startActivity(new Intent("android.nfc.action.CHANGE_TAG_INTENT_PREFERENCE"));
+                          } catch (Exception e) {
+                              openAppDetails();
+                          }
+                      });
+                  }
+
                   @JavascriptInterface
                   public String appVersion() {
                       try {
