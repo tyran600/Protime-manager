@@ -75,8 +75,8 @@ jobs:
                   applicationId "com.protimemanager.app"
                   minSdk 24
                   targetSdk 35
-                  versionCode 4
-                  versionName "2.2"
+                  versionCode 5
+                  versionName "3.0"
               }
 
               buildTypes {
@@ -150,6 +150,19 @@ jobs:
                           <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
                   </activity>
+
+                  <!-- Widget d'écran d'accueil -->
+                  <receiver
+                      android:name=".PtmWidget"
+                      android:label="ProTime"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.appwidget.provider"
+                          android:resource="@xml/ptm_widget_info" />
+                  </receiver>
               </application>
           </manifest>
           EOF_PTM
@@ -260,7 +273,7 @@ jobs:
                   }
                   if (pageLoaded) {
                       // rafraîchit l'écran (état du NFC, chrono)
-                      web.evaluateJavascript("try{if(!document.querySelector('.modal'))render()}catch(e){}", null);
+                      web.evaluateJavascript("try{applyWidgetPunches();if(!document.querySelector('.modal'))render();else publishWidget()}catch(e){}", null);
                   }
               }
 
@@ -346,6 +359,17 @@ jobs:
                   }
 
                   @JavascriptInterface
+                  public void publishSummary(String json) {
+                      PtmWidget.saveSummary(MainActivity.this, json);
+                      PtmWidget.updateAll(MainActivity.this);
+                  }
+
+                  @JavascriptInterface
+                  public String takePunches() {
+                      return PtmWidget.takePunches(MainActivity.this);
+                  }
+
+                  @JavascriptInterface
                   public String overlayState() {
                       if (Build.VERSION.SDK_INT < 23) return "on";
                       return Settings.canDrawOverlays(MainActivity.this) ? "on" : "off";
@@ -380,6 +404,338 @@ jobs:
                   }
               }
           }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/java/com/protimemanager/app/PtmWidget.java')"
+          cat > 'android/app/src/main/java/com/protimemanager/app/PtmWidget.java' <<'EOF_PTM'
+          package com.protimemanager.app;
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.graphics.Color;
+          import android.os.SystemClock;
+          import android.os.Vibrator;
+          import android.view.View;
+          import android.widget.RemoteViews;
+
+          import org.json.JSONObject;
+
+          import java.text.SimpleDateFormat;
+          import java.util.Calendar;
+          import java.util.Date;
+          import java.util.Locale;
+
+          /**
+           * Widget d'écran d'accueil : heures du jour / semaine / heures supp,
+           * chrono en direct et bouton pour pointer sans ouvrir l'appli.
+           * Les pointages faits depuis le widget sont mémorisés ici puis
+           * repris par l'appli à sa prochaine ouverture.
+           */
+          public class PtmWidget extends AppWidgetProvider {
+
+              static final String ACTION_PUNCH = "com.protimemanager.app.PUNCH";
+              static final String PREFS = "ptm_widget";
+
+              @Override
+              public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+                  updateAll(c);
+              }
+
+              @Override
+              public void onReceive(Context c, Intent i) {
+                  super.onReceive(c, i);
+                  if (ACTION_PUNCH.equals(i.getAction())) {
+                      addPunch(c, System.currentTimeMillis());
+                      vibrate(c);
+                      updateAll(c);
+                  }
+              }
+
+              static synchronized void addPunch(Context c, long t) {
+                  SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  String s = p.getString("punches", "");
+                  s = s.isEmpty() ? String.valueOf(t) : s + "," + t;
+                  p.edit().putString("punches", s).commit();
+              }
+
+              static synchronized String takePunches(Context c) {
+                  SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  String s = p.getString("punches", "");
+                  p.edit().remove("punches").commit();
+                  return s;
+              }
+
+              static void saveSummary(Context c, String json) {
+                  try {
+                      JSONObject o = new JSONObject(json);
+                      c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                              .putFloat("dayMin", (float) o.optDouble("dayMin", 0))
+                              .putFloat("weekMin", (float) o.optDouble("weekMin", 0))
+                              .putInt("target", o.optInt("target", 2100))
+                              .putBoolean("active", o.optBoolean("active", false))
+                              .putLong("start", o.optLong("start", 0))
+                              .putString("day", o.optString("day", ""))
+                              .putString("week", o.optString("week", ""))
+                              .putLong("publishedAt", System.currentTimeMillis())
+                              .commit();
+                  } catch (Exception ignored) { }
+              }
+
+              static void updateAll(Context c) {
+                  AppWidgetManager m = AppWidgetManager.getInstance(c);
+                  int[] ids = m.getAppWidgetIds(new ComponentName(c, PtmWidget.class));
+                  if (ids == null || ids.length == 0) return;
+                  m.updateAppWidget(ids, build(c));
+              }
+
+              private static RemoteViews build(Context c) {
+                  SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  long now = System.currentTimeMillis();
+                  String today = dayKey(now);
+                  String week = weekKey(now);
+
+                  boolean state = p.getBoolean("active", false);
+                  long seg = p.getLong("publishedAt", now);
+                  long curStart = p.getLong("start", 0);
+                  double dayBase = today.equals(p.getString("day", "")) ? p.getFloat("dayMin", 0) : 0;
+                  double weekBase = week.equals(p.getString("week", "")) ? p.getFloat("weekMin", 0) : 0;
+                  int target = p.getInt("target", 2100);
+
+                  // rejoue les pointages faits depuis le widget
+                  double extra = 0;
+                  int pending = 0;
+                  String ps = p.getString("punches", "");
+                  if (!ps.isEmpty()) {
+                      for (String x : ps.split(",")) {
+                          long t;
+                          try { t = Long.parseLong(x.trim()); } catch (Exception e) { continue; }
+                          pending++;
+                          if (state) {
+                              extra += (t - seg) / 60000.0;
+                              state = false;
+                          } else {
+                              state = true;
+                              seg = t;
+                              curStart = t;
+                          }
+                      }
+                  }
+                  if (state) extra += Math.max(0, now - seg) / 60000.0;
+
+                  double day = dayBase + extra;
+                  double wk = weekBase + extra;
+                  double sup = wk - target;
+
+                  RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.ptm_widget);
+                  v.setTextViewText(R.id.w_day, fmt(day));
+                  v.setTextViewText(R.id.w_week, fmt(wk));
+                  v.setTextViewText(R.id.w_supp, "+" + fmt(Math.max(0, sup)));
+
+                  if (state) {
+                      v.setTextViewText(R.id.w_state, "En service depuis " + hm(curStart) + " ·");
+                      v.setChronometer(R.id.w_chrono, SystemClock.elapsedRealtime() - Math.max(0, now - curStart), null, true);
+                      v.setViewVisibility(R.id.w_chrono, View.VISIBLE);
+                      v.setTextViewText(R.id.w_btn, "■  Fin de journée");
+                      v.setInt(R.id.w_btn, "setBackgroundResource", R.drawable.w_btn_end);
+                      v.setTextColor(R.id.w_btn, Color.WHITE);
+                  } else {
+                      v.setTextViewText(R.id.w_state, "Hors service");
+                      v.setChronometer(R.id.w_chrono, SystemClock.elapsedRealtime(), null, false);
+                      v.setViewVisibility(R.id.w_chrono, View.GONE);
+                      v.setTextViewText(R.id.w_btn, "▶  Début de journée");
+                      v.setInt(R.id.w_btn, "setBackgroundResource", R.drawable.w_btn_start);
+                      v.setTextColor(R.id.w_btn, Color.parseColor("#1F4FD8"));
+                  }
+                  v.setTextViewText(R.id.w_note, pending > 0
+                          ? pending + " pointage(s) en attente · ouvre l'appli pour le détail"
+                          : "Touche ici pour ouvrir l'appli");
+
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                  Intent punch = new Intent(c, PtmWidget.class).setAction(ACTION_PUNCH);
+                  v.setOnClickPendingIntent(R.id.w_btn, PendingIntent.getBroadcast(c, 1, punch, flags));
+                  Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 2, open, flags));
+                  return v;
+              }
+
+              private static void vibrate(Context c) {
+                  try {
+                      Vibrator vb = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+                      if (vb != null) vb.vibrate(120);
+                  } catch (Exception ignored) { }
+              }
+
+              private static String fmt(double min) {
+                  int m = (int) Math.round(Math.max(0, min));
+                  return (m / 60) + "h" + String.format(Locale.FRANCE, "%02d", m % 60);
+              }
+
+              private static String hm(long t) {
+                  return new SimpleDateFormat("HH:mm", Locale.FRANCE).format(new Date(t));
+              }
+
+              private static String dayKey(long t) {
+                  return new SimpleDateFormat("yyyy-MM-dd", Locale.FRANCE).format(new Date(t));
+              }
+
+              private static String weekKey(long t) {
+                  Calendar cal = Calendar.getInstance();
+                  cal.setTimeInMillis(t);
+                  int dow = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7; // lundi = 0
+                  cal.add(Calendar.DAY_OF_MONTH, -dow);
+                  return dayKey(cal.getTimeInMillis());
+              }
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/layout/ptm_widget.xml')"
+          cat > 'android/app/src/main/res/layout/ptm_widget.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/w_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="12dp"
+              android:background="@drawable/w_bg">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical">
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="ProTime"
+                      android:textColor="#FFFFFF"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/w_state"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Hors service"
+                      android:textColor="#DCE6FF"
+                      android:textSize="12sp" />
+                  <Chronometer
+                      android:id="@+id/w_chrono"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginStart="4dp"
+                      android:textColor="#FFFFFF"
+                      android:textSize="12sp"
+                      android:textStyle="bold"
+                      android:visibility="gone" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical">
+
+                  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                      android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+                      <TextView android:id="@+id/w_day" android:layout_width="wrap_content"
+                          android:layout_height="wrap_content" android:text="0h00"
+                          android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                          android:text="Aujourd'hui" android:textColor="#C9D8FF" android:textSize="11sp" />
+                  </LinearLayout>
+
+                  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                      android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+                      <TextView android:id="@+id/w_week" android:layout_width="wrap_content"
+                          android:layout_height="wrap_content" android:text="0h00"
+                          android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                          android:text="Semaine" android:textColor="#C9D8FF" android:textSize="11sp" />
+                  </LinearLayout>
+
+                  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                      android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+                      <TextView android:id="@+id/w_supp" android:layout_width="wrap_content"
+                          android:layout_height="wrap_content" android:text="+0h00"
+                          android:textColor="#FFD58A" android:textSize="22sp" android:textStyle="bold" />
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                          android:text="Heures supp" android:textColor="#C9D8FF" android:textSize="11sp" />
+                  </LinearLayout>
+              </LinearLayout>
+
+              <Button
+                  android:id="@+id/w_btn"
+                  android:layout_width="match_parent"
+                  android:layout_height="44dp"
+                  android:background="@drawable/w_btn_start"
+                  android:text="▶  Début de journée"
+                  android:textAllCaps="false"
+                  android:textColor="#1F4FD8"
+                  android:textSize="15sp"
+                  android:textStyle="bold" />
+
+              <TextView
+                  android:id="@+id/w_note"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:gravity="center"
+                  android:text="Touche ici pour ouvrir l'appli"
+                  android:textColor="#C9D8FF"
+                  android:textSize="10sp" />
+          </LinearLayout>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/drawable/w_bg.xml')"
+          cat > 'android/app/src/main/res/drawable/w_bg.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="22dp" />
+              <gradient android:angle="315" android:startColor="#3F7BFF" android:endColor="#1638B8" />
+          </shape>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/drawable/w_btn_start.xml')"
+          cat > 'android/app/src/main/res/drawable/w_btn_start.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="14dp" />
+              <solid android:color="#FFFFFF" />
+          </shape>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/drawable/w_btn_end.xml')"
+          cat > 'android/app/src/main/res/drawable/w_btn_end.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="14dp" />
+              <solid android:color="#DC2626" />
+          </shape>
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/xml/ptm_widget_info.xml')"
+          cat > 'android/app/src/main/res/xml/ptm_widget_info.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp"
+              android:minHeight="110dp"
+              android:targetCellWidth="4"
+              android:targetCellHeight="2"
+              android:minResizeWidth="180dp"
+              android:minResizeHeight="110dp"
+              android:resizeMode="horizontal|vertical"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/ptm_widget"
+              android:description="@string/widget_desc"
+              android:widgetCategory="home_screen" />
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/res/values/strings.xml')"
+          cat > 'android/app/src/main/res/values/strings.xml' <<'EOF_PTM'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="widget_desc">Heures du jour, de la semaine, heures supp et pointage</string>
+          </resources>
           EOF_PTM
           mkdir -p android/app/src/main/assets android/app/src/main/res/mipmap-xxxhdpi
           echo "Fichiers du dépôt :"; ls -la

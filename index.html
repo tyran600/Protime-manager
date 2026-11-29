@@ -161,7 +161,7 @@ function go(t){tab=t;render();scrollTo(0,0)}
 function renderNav(){document.getElementById('nav').innerHTML=TABS.map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}</button>`).join('')}
 function render(){renderNav();document.getElementById('ttl').textContent=tab==='home'?'ProTimeManager':TABS.find(t=>t[0]===tab)[2];
   document.getElementById('main').innerHTML=({home:vHome,planning:vPlanning,chrono:vChrono,meds:vMeds,const:vConst})[tab]();
-  if(tab==='planning')bindCal()}
+  if(tab==='planning')bindCal();publishWidget()}
 
 function weekCard(){const wt=weekTotal(new Date())/60000,pct=Math.min(100,wt/WEEK_TARGET*100),sup=wt-WEEK_TARGET;
   return `<div class="card"><h2>Semaine</h2><div class="between"><span>Total semaine en cours</span><b id="wk">${dur(wt)}</b></div>
@@ -319,6 +319,17 @@ function editConst(id){const c=id?D.constantes.find(x=>x.id===id):null,f=c?c.cha
       save();closeSheet();if(tab!=='const')tab='const';render()}})}
 
 
+
+/* ====== Widget d'écran d'accueil (appli Android) ====== */
+function publishWidget(){try{if(!window.AndroidNfc||!AndroidNfc.publishSummary)return;const s=active()[0],n=new Date();
+  AndroidNfc.publishSummary(JSON.stringify({dayMin:dayTotal(n)/60000,weekMin:weekTotal(n)/60000,target:WEEK_TARGET,active:!!s,start:s?+new Date(s.startTime):0,day:dk(n),week:dk(monday(n))}))}catch(e){}}
+function applyWidgetPunches(){try{if(!window.AndroidNfc||!AndroidNfc.takePunches)return;const raw=AndroidNfc.takePunches();if(!raw)return;
+  const ts=String(raw).split(',').map(Number).filter(x=>x>0).sort((a,b)=>a-b);let n=0;
+  for(const t of ts){const a=active();if(a.length>1)break;const iso=new Date(t).toISOString();
+    if(!a.length){D.sessions.push({id:uid(),jour:dk(new Date(t)),startTime:iso,endTime:null,isActive:true,revision:0,pauses:[]})}
+    else{const x=a[0];if(t<=+new Date(x.startTime))continue;const p=curPause(x);if(p)p.endTime=iso;x.endTime=iso;x.isActive=false;x.revision++}n++}
+  if(n){save();toast(n+' pointage(s) fait(s) depuis le widget ajouté(s).')}}catch(e){}}
+
 /* ====== Badge NFC : un passage = début, le suivant = fin ====== */
 let lastBadge=0,webNfcOn=false;
 function vibrate(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
@@ -341,7 +352,7 @@ function badgeCard(){const native=!!window.AndroidNfc,web='NDEFReader' in window
   return `<div class="card"><h2>Badge NFC</h2>
   ${D.badges.length?`<p class="sm">Badge enregistré : <b>${D.badges.map(esc).join(', ')}</b><br><span class="mu">Un passage = début de journée, le suivant = fin de journée.</span></p><button class="l" onclick="forgetBadge()">Oublier ce badge</button>`
   :'<p class="sm mu">Aucun badge enregistré : passe ton badge au dos du téléphone pour l\'enregistrer.</p>'}
-  ${native?(AndroidNfc.nfcState()==='on'?'<p class="sm" style="color:var(--ok)">📶 NFC actif.</p>'+autoOpenHtml():AndroidNfc.nfcState()==='off'?'<p class="sm" style="color:var(--warn)">Le NFC du téléphone est désactivé.</p><button class="b sec" onclick="AndroidNfc.openNfcSettings()">Activer le NFC</button>':'<p class="sm mu">Ce téléphone n\'a pas de NFC.</p>'):web?(webNfcOn?'<p class="sm" style="color:var(--ok)">Lecteur NFC actif.</p>':'<button class="b sec" onclick="startWebNfc()">Activer le lecteur NFC</button>')
+  ${native?(AndroidNfc.nfcState()==='on'?'<p class="sm" style="color:var(--ok)">📶 NFC actif.</p>'+autoOpenHtml()+'<p class="sm mu">Astuce : ajoute le widget <b>ProTime</b> sur l\'écran d\'accueil (appui long sur l\'écran → Widgets) pour voir tes heures et pointer sans ouvrir l\'appli.</p>':AndroidNfc.nfcState()==='off'?'<p class="sm" style="color:var(--warn)">Le NFC du téléphone est désactivé.</p><button class="b sec" onclick="AndroidNfc.openNfcSettings()">Activer le NFC</button>':'<p class="sm mu">Ce téléphone n\'a pas de NFC.</p>'):web?(webNfcOn?'<p class="sm" style="color:var(--ok)">Lecteur NFC actif.</p>':'<button class="b sec" onclick="startWebNfc()">Activer le lecteur NFC</button>')
   :'<p class="sm mu">Lecture directe du NFC indisponible ici : ouvre l\'appli dans Chrome, ou utilise une étiquette NFC contenant l\'adresse de l\'appli suivie de <b>?badge=MONBADGE</b>.</p>'}</div>`}
 function autoOpenHtml(){try{const a=window.AndroidNfc;if(!a||!a.overlayState)return'';
   if(a.overlayState()==='on')return '<p class="sm" style="color:var(--ok)">✅ Ouverture automatique autorisée : le badge marche même appli fermée.</p><button class="l" onclick="AndroidNfc.openAppSettings()">Réglages de l\'appli (démarrage auto, batterie)</button>';
@@ -365,7 +376,7 @@ setInterval(()=>{const s=active()[0];if(!s||sheetEl)return;const c=document.getE
   const dt=document.getElementById('dt');if(dt)dt.textContent=dur(dayTotal(new Date())/60000);const wk=document.getElementById('wk');if(wk)wk.textContent=dur(weekTotal(new Date())/60000)},1000);
 setInterval(checkMedReminders,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkMedReminders();if(!sheetEl)render()}});
-applyTheme();render();checkMedReminders();
+applyTheme();applyWidgetPunches();render();checkMedReminders();
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{const q=new URLSearchParams(location.search||location.hash.slice(1)),ub=q.get('badge');if(ub){history.replaceState(null,'',location.pathname);setTimeout(()=>onBadge(ub),300)}}catch(e){}
 try{const b=window.AndroidNfc&&AndroidNfc.pendingBadge&&AndroidNfc.pendingBadge();if(b)setTimeout(()=>onBadge(b),300)}catch(e){}
