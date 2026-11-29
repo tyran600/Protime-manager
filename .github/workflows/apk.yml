@@ -1653,6 +1653,7 @@ jobs:
                   w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
                   w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
                   w.setDimAmount(0.35f);
+                  w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
                   int[][] btns = {{R.id.p20, 20}, {R.id.p30, 30}, {R.id.p45, 45}, {R.id.p50, 50}, {R.id.p60, 60}};
                   for (int[] b : btns) {
                       final int min = b[1];
@@ -1665,6 +1666,22 @@ jobs:
                       });
                   }
                   findViewById(R.id.pcancel).setOnClickListener(v -> close());
+                  final android.widget.EditText ed = findViewById(R.id.pcustom);
+                  Runnable custom = () -> {
+                      int min = 0;
+                      try { min = Integer.parseInt(ed.getText().toString().trim()); } catch (Exception ignored) { }
+                      if (min < 1 || min > 600) {
+                          android.widget.Toast.makeText(this, "✏️ Indique une durée en minutes (ex. 35)", android.widget.Toast.LENGTH_SHORT).show();
+                          return;
+                      }
+                      PtmWidget.addPause(this, System.currentTimeMillis(), min);
+                      PtmWidget.updateAll(this);
+                      String lab = min >= 60 ? (min / 60) + " h" + (min % 60 > 0 ? String.format("%02d", min % 60) : "") : min + " min";
+                      android.widget.Toast.makeText(this, "☕ Pause de " + lab + " déduite", android.widget.Toast.LENGTH_SHORT).show();
+                      close();
+                  };
+                  findViewById(R.id.pok).setOnClickListener(v -> custom.run());
+                  ed.setOnEditorActionListener((v, a, e) -> { custom.run(); return true; });
                   View root = findViewById(R.id.proot);
                   root.setOnClickListener(v -> { });
               }
@@ -1726,6 +1743,26 @@ jobs:
                   <Button android:id="@+id/p50" style="@style/PauseBtn" android:text="50 min" />
                   <Button android:id="@+id/p60" style="@style/PauseBtn" android:text="1 h" />
                   <Button android:id="@+id/pcancel" style="@style/PauseBtn" android:background="@drawable/btn_soft" android:textColor="#1F4FD8" android:text="Annuler" />
+              </LinearLayout>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp" android:gravity="center_vertical">
+                  <EditText
+                      android:id="@+id/pcustom"
+                      android:layout_width="0dp"
+                      android:layout_height="60dp"
+                      android:layout_weight="2"
+                      android:layout_marginStart="5dp"
+                      android:layout_marginEnd="5dp"
+                      android:paddingStart="14dp"
+                      android:paddingEnd="14dp"
+                      android:background="@drawable/btn_soft"
+                      android:hint="✏️ Autre durée (min)"
+                      android:inputType="number"
+                      android:maxLength="3"
+                      android:imeOptions="actionDone"
+                      android:textColor="#141B2D"
+                      android:textColorHint="#69738A"
+                      android:textSize="17sp" />
+                  <Button android:id="@+id/pok" style="@style/PauseBtn" android:text="✔️ OK" />
               </LinearLayout>
           </LinearLayout>
           EOF_PTM

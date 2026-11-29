@@ -527,8 +527,13 @@ window.onBadge=function(id,auto){id=String(id||'badge').toUpperCase();
     openSheet(`<h3>☕ Combien de temps de pause ?</h3><p class="mu sm" style="margin-top:-6px">Badge passé à ${hm(new Date())}</p>
     <div class="grid2">${[20,30,45,50,60].map(m=>`<button class="b" style="min-height:58px;font-size:18px" data-pm="${m}">${m===60?'1 h':m+' min'}</button>`).join('')}
     <button class="b sec" style="min-height:58px" data-pc>⏱️ Chronométrer</button></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><input id="pcu" type="number" inputmode="numeric" min="1" max="600" placeholder="✏️ Autre durée (min)" style="flex:2;min-height:58px;font-size:17px"><button class="b" style="flex:1;min-height:58px" data-pok>✔️ OK</button></div>
     <p class="sm mu" style="margin:10px 2px 0">⏱️ Chronométrer : la pause commence maintenant, repasse le badge Pause à la fin.</p>
     <div style="margin-top:12px"><button class="b sec" data-x>Annuler</button></div>`,sh=>{
+      const cu=()=>{const m=parseInt(sh.querySelector('#pcu').value);if(!(m>=1&&m<=600)){toast('✏️ Indique une durée en minutes (ex. 35)');return}
+        s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:new Date().toISOString(),scheduled:true,deductionMinutes:m});s.revision++;save();closeSheet();render();
+        toast('☕ Pause de '+(m>=60?Math.floor(m/60)+' h'+(m%60?String(m%60).padStart(2,'0'):''):m+' min')+' déduite');backAfter(auto)};
+      sh.querySelector('[data-pok]').onclick=cu;sh.querySelector('#pcu').onkeydown=e=>{if(e.key==='Enter')cu()};
       sh.querySelectorAll('[data-pm]').forEach(bt=>bt.onclick=()=>{const m=+bt.dataset.pm;
         s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:new Date().toISOString(),scheduled:true,deductionMinutes:m});s.revision++;save();closeSheet();render();
         toast('☕ Pause de '+(m===60?'1 h':m+' min')+' déduite');backAfter(auto)});
