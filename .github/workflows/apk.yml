@@ -112,6 +112,11 @@ jobs:
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
+          <!-- liaison avec l'appli Jarvis : fin de journée envoyée à Jarvis -->
+          <queries>
+              <package android:name="fr.jarvis.phone" />
+          </queries>
+
               <application
                   android:allowBackup="true"
                   android:icon="@mipmap/ic_launcher"
@@ -642,6 +647,11 @@ jobs:
               /** Fonctions appelables depuis la page : AndroidNfc.xxx() */
               private class NfcBridge {
                   @JavascriptInterface
+                  public void notifyFin() {
+                      PtmWidget.notifyJarvisFin(MainActivity.this, System.currentTimeMillis());
+                  }
+
+                  @JavascriptInterface
                   public String pendingBadge() {
                       String p = pendingBadge;
                       pendingBadge = null;
@@ -878,9 +888,24 @@ jobs:
                   updateAll(c);
               }
 
+              /** Envoyé par l'appli Jarvis à l'heure de prise de service lue dans le SMS. */
+              static final String ACTION_JARVIS_START = "com.protimemanager.app.JARVIS_START";
+
               @Override
               public void onReceive(Context c, Intent i) {
                   super.onReceive(c, i);
+                  if (ACTION_JARVIS_START.equals(i.getAction())) {
+                      long now = System.currentTimeMillis();
+                      long t = i.getLongExtra("t", now);
+                      // début de journée à l'heure du service, seulement si rien n'est déjà en cours
+                      if (t <= now + 60000 && now - t < 12L * 3600000 && !isWorking(c) && addPunch(c, t)) {
+                          vibrate(c);
+                          android.widget.Toast.makeText(c, "🕐 Journée commencée (prise de service)",
+                                  android.widget.Toast.LENGTH_SHORT).show();
+                      }
+                      updateAll(c);
+                      return;
+                  }
                   if (ACTION_PUNCH.equals(i.getAction())) {
                       long now = System.currentTimeMillis();
                       // un 2e appui dans les 5 secondes est ignoré (évite début + fin immédiate)
@@ -895,7 +920,15 @@ jobs:
                   String s = p.getString("punches", "");
                   s = s.isEmpty() ? String.valueOf(t) : s + "," + t;
                   p.edit().putString("punches", s).putLong("lastPunchAt", t).commit();
+                  if (!isWorking(c)) notifyJarvisFin(c, t);
                   return true;
+              }
+
+              /** Fin de journée : prévient l'appli Jarvis (démarrage du PC…). Sans effet si Jarvis n'est pas installé. */
+              static void notifyJarvisFin(Context c, long t) {
+                  try {
+                      c.sendBroadcast(new Intent("fr.jarvis.phone.FIN_SERVICE").setPackage("fr.jarvis.phone").putExtra("t", t));
+                  } catch (Exception ignored) { }
               }
 
               /** Journée en cours (état publié par l'appli + pointages en attente). */

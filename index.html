@@ -241,7 +241,7 @@ function deductPause(){const s=active()[0];if(!s)return;
       s.pauses.push({id:uid(),startTime:new Date().toISOString(),endTime:new Date().toISOString(),scheduled:true,deductionMinutes:m});s.revision++;save();closeSheet();render()});
     sh.querySelector('[data-x]').onclick=closeSheet})}
 function endDay(){const s=active()[0];if(!s)return;const p=curPause(s);
-  const finish=()=>{if(curPause(s))curPause(s).endTime=new Date().toISOString();s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render()};
+  const finish=()=>{if(curPause(s))curPause(s).endTime=new Date().toISOString();s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render();notifyJarvisFin()};
   openSheet(`<h3>Fin de journée ?</h3><p>Total travaillé : <b>${dur(workedIn(s,0,Infinity)/60000)}</b></p>${p?'<p class="alert w">Pause en cours : elle sera terminée maintenant.</p>':''}
   <div class="stack"><button class="b bad" data-ok>Terminer</button><button class="b sec" data-x>Conserver le chrono en cours</button></div>`,sh=>{
     sh.querySelector('[data-ok]').onclick=finish;sh.querySelector('[data-x]').onclick=closeSheet})}
@@ -531,6 +531,8 @@ function applyWidgetPunches(){try{if(!window.AndroidNfc||!AndroidNfc.takePunches
 
 /* ====== Badge NFC : un passage = début, le suivant = fin ====== */
 let lastBadge=0,webNfcOn=false;
+/* fin de journée : l'appli Jarvis du téléphone est prévenue (démarrage du PC à distance…) */
+function notifyJarvisFin(){try{window.AndroidNfc&&AndroidNfc.notifyFin&&AndroidNfc.notifyFin()}catch(e){}}
 function vibrate(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 /* deux badges possibles : 'jour' (début / fin de journée) et 'pause' (début / fin de pause) */
 function badgeRoles(){if(!D.badgeRoles){D.badgeRoles={};(D.badges||[]).forEach(b=>D.badgeRoles[b]='jour')}return D.badgeRoles}
@@ -579,7 +581,7 @@ window.onBadge=function(id,auto){id=String(id||'badge').toUpperCase();
   if(!s){startDay();vibrate(150);toast('🕐 Journée commencée à '+hm(new Date()));backAfter(auto);return}
   if(Date.now()-new Date(s.startTime)<15000){toast('⏳ Badge déjà passé il y a moins de 15 s : ignoré.');return}
   const p=curPause(s);if(p)p.endTime=new Date().toISOString();
-  s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render();vibrate([150,100,150]);toast('🏁 Journée terminée à '+hm(new Date()));backAfter(auto)};
+  s.endTime=new Date().toISOString();s.isActive=false;s.revision++;save();closeSheet();render();vibrate([150,100,150]);toast('🏁 Journée terminée à '+hm(new Date()));notifyJarvisFin();backAfter(auto)};
 async function startWebNfc(){try{const r=new NDEFReader();await r.scan();webNfcOn=true;r.onreading=e=>onBadge(e.serialNumber);r.onreadingerror=()=>toast('😕 Badge mal lu, réessaie.');toast('📶 Lecteur prêt : approche ton badge.');render()}catch(e){toast('📵 NFC indisponible : '+(e.message||e))}}
 function badgeCard(){const native=!!window.AndroidNfc,web='NDEFReader' in window;
   const R=badgeRoles(),ids=Object.keys(R);
