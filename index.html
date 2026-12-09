@@ -297,8 +297,12 @@ function weekCard(){const wt=weekTotal(new Date())/60000,pct=Math.min(100,wt/WEE
   <circle cx="38" cy="38" r="31" stroke="${sup>0?'var(--warn)':'var(--ok)'}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct/100)}"/></svg><b>${Math.round(pct)}%</b></div>
   <div style="flex:1"><div class="mu sm" style="font-weight:600">Progression de la semaine</div><div style="font-size:20px;font-weight:800">${dur(wt)} <span class="mu" style="font-size:14px;font-weight:600">/ ${dur(WEEK_TARGET)}</span></div>
   <div class="sm" style="margin-top:2px;${sup>0?'color:var(--warn);font-weight:700':''}" class="mu">${sup>0?'Heures supp : +'+dur(sup):'Reste '+dur(-sup)+' à faire'}</div></div></div>`}
+/* chrono « sur place » : arrivée à Trousseau, NCT+ ou PSLV détectée par le téléphone */
+function siteState(){try{const j=window.AndroidNfc&&AndroidNfc.siteState&&AndroidNfc.siteState();return j?JSON.parse(j):null}catch(e){return null}}
+function siteCard(){const s=siteState();if(!s||!s.id)return '';const h=new Date(s.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  return `<div class="status" style="background:#0ea5e922"><span class="dot" style="background:#0ea5e9"></span>🏥 <b>${s.n}</b>&nbsp;· sur place depuis ${h} ·&nbsp;<b id="siteclk">${durS(Date.now()-s.t)}</b></div>`}
 function vHome(){const t=new Date(),sh=D.shifts[dk(t)];
-  return `${sh?`<div class="status" style="background:${TYPES[sh]}22"><span class="dot" style="background:${TYPES[sh]}"></span>Aujourd'hui : <b>${sh}</b></div>`:''}
+  return `${siteCard()}${sh?`<div class="status" style="background:${TYPES[sh]}22"><span class="dot" style="background:${TYPES[sh]}"></span>Aujourd'hui : <b>${sh}</b></div>`:''}
   ${workControls()}
   ${statsRow()}
   ${weekCard()}
@@ -817,6 +821,9 @@ setInterval(()=>{const s=active()[0];if(!s||sheetEl)return;const c=document.getE
   const p=curPause(s),pc=document.getElementById('pclk');if(p&&pc)pc.textContent=durS(Date.now()-new Date(p.startTime));
   const dt=document.getElementById('dt');if(dt)dt.textContent=dur(dayTotal(new Date())/60000);const wk=document.getElementById('wk');if(wk)wk.textContent=dur(weekTotal(new Date())/60000)},1000);
 
+/* chrono sur place : à la seconde, et l'encart apparaît / disparaît tout seul à l'arrivée et au départ */
+let lastSite=null;setInterval(()=>{if(tab!=='home'||sheetEl)return;const s=siteState(),id=s&&s.id||'';
+  if(lastSite!==null&&id!==lastSite){lastSite=id;render();return}lastSite=id;const c=document.getElementById('siteclk');if(c&&s)c.textContent=durS(Date.now()-s.t)},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!sheetEl)render()}});
 applyTheme();applyWidgetPunches();render();
 try{const t=window.AndroidNfc&&AndroidNfc.takeImport&&AndroidNfc.takeImport();if(t!==null&&t!==undefined&&t!=='')setTimeout(()=>onImportData(t),500)}catch(e){}

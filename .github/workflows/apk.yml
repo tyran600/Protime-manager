@@ -113,6 +113,8 @@ jobs:
               implementation 'com.google.mlkit:text-recognition:16.0.1'
               // partage sécurisé du fichier photo avec l'appareil photo
               implementation 'androidx.core:core:1.13.1'
+              // chrono « sur place » : détection d'arrivée à l'hôpital (géorepérage)
+              implementation 'com.google.android.gms:play-services-location:21.3.0'
           }
           EOF_PTM
           mkdir -p "$(dirname 'android/app/src/main/AndroidManifest.xml')"
@@ -125,6 +127,11 @@ jobs:
               <uses-permission android:name="android.permission.VIBRATE" />
           <!-- mises à jour automatiques depuis GitHub -->
           <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+          <!-- chrono « sur place » à Trousseau, NCT+, PSLV -->
+          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+          <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+          <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
           <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
               <!-- permet à l'appli de s'ouvrir toute seule au passage du badge -->
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -229,6 +236,19 @@ jobs:
                           android:name="android.accessibilityservice"
                           android:resource="@xml/ptm_accessibility" />
                   </service>
+
+                  <!-- chrono « sur place » : arrivée / départ d'un hôpital -->
+                  <receiver
+                      android:name=".PtmSiteReceiver"
+                      android:exported="false" />
+                  <receiver
+                      android:name=".PtmBoot"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      </intent-filter>
+                  </receiver>
 
                   <!-- résultat de l'installation d'une mise à jour -->
                   <receiver
@@ -394,6 +414,7 @@ jobs:
               protected void onResume() {
                   super.onResume();
                   PtmUpdater.check(this);
+                  PtmSites.ensure(this);
                   if (nfc != null && nfc.isEnabled()) {
                       try {
                           nfc.enableForegroundDispatch(this, nfcPendingIntent, null, null);
@@ -670,6 +691,11 @@ jobs:
 
               /** Fonctions appelables depuis la page : AndroidNfc.xxx() */
               private class NfcBridge {
+                  @JavascriptInterface
+                  public String siteState() {
+                      return PtmSites.stateJson(MainActivity.this);
+                  }
+
                   @JavascriptInterface
                   public void notifyFin() {
                       PtmWidget.notifyJarvisFin(MainActivity.this, System.currentTimeMillis());
@@ -1103,6 +1129,18 @@ jobs:
                       v.setInt(R.id.w_btn, "setBackgroundResource", R.drawable.w_btn_start);
                       v.setTextColor(R.id.w_btn, Color.parseColor("#1F4FD8"));
                   }
+                  // chrono « sur place » (Trousseau, NCT+, PSLV)
+                  SharedPreferences sp = c.getSharedPreferences(PtmSites.PREFS, Context.MODE_PRIVATE);
+                  String site = sp.getString("site", "");
+                  if (!site.isEmpty()) {
+                      long st = sp.getLong("siteStart", now);
+                      v.setTextViewText(R.id.w_site, "🏥 " + PtmSites.name(site) + " depuis " + hm(st) + " ·");
+                      v.setChronometer(R.id.w_site_chrono, SystemClock.elapsedRealtime() - Math.max(0, now - st), null, true);
+                      v.setViewVisibility(R.id.w_site_row, View.VISIBLE);
+                  } else {
+                      v.setChronometer(R.id.w_site_chrono, SystemClock.elapsedRealtime(), null, false);
+                      v.setViewVisibility(R.id.w_site_row, View.GONE);
+                  }
                   v.setTextViewText(R.id.w_note, pending > 0
                           ? (lastWasStart ? "✅ Début pointé à " : "🏁 Fin pointée à ") + hm(lastT)
                               + " · enregistré"
@@ -1508,6 +1546,30 @@ jobs:
                       android:textSize="12sp"
                       android:textStyle="bold"
                       android:visibility="gone" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/w_site_row"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical"
+                  android:visibility="gone">
+                  <TextView
+                      android:id="@+id/w_site"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:textColor="#BDF2FF"
+                      android:textSize="12sp"
+                      android:textStyle="bold" />
+                  <Chronometer
+                      android:id="@+id/w_site_chrono"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginStart="4dp"
+                      android:textColor="#FFFFFF"
+                      android:textSize="12sp"
+                      android:textStyle="bold" />
               </LinearLayout>
 
               <LinearLayout
@@ -2001,6 +2063,177 @@ jobs:
                   } else if (st != PackageInstaller.STATUS_SUCCESS) {
                       c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("lastCheck", 0).apply();
                   }
+              }
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/java/com/protimemanager/app/PtmSites.java')"
+          cat > 'android/app/src/main/java/com/protimemanager/app/PtmSites.java' <<'EOF_PTM'
+          package com.protimemanager.app;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import android.widget.Toast;
+
+          import com.google.android.gms.location.Geofence;
+          import com.google.android.gms.location.GeofencingRequest;
+          import com.google.android.gms.location.LocationServices;
+
+          import org.json.JSONObject;
+
+          import java.util.ArrayList;
+          import java.util.List;
+
+          /**
+           * Chrono « sur place » : à l'arrivée à Trousseau, NCT+ ou PSLV (géorepérage), le temps passé sur place est
+           * compté (widget + appli) jusqu'au départ. Chaque passage est gardé (visits).
+           */
+          public class PtmSites {
+              static final String PREFS = "ptm_sites";
+              // id, nom affiché, latitude, longitude, rayon (m)
+              static final Object[][] SITES = {
+                  {"trousseau", "Trousseau", 47.344403, 0.713896, 350f},
+                  {"nct", "NCT+", 47.433053, 0.666636, 220f},
+                  {"pslv", "PSLV", 47.335734, 0.689819, 260f},
+              };
+
+              static String name(String id) {
+                  for (Object[] s : SITES) if (s[0].equals(id)) return (String) s[1];
+                  return id;
+              }
+
+              private static boolean has(Context c, String perm) {
+                  return c.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
+              }
+
+              /** Demande la localisation (une fois tous les 3 jours au plus), puis pose les zones. */
+              static void ensure(Activity a) {
+                  SharedPreferences p = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  long now = System.currentTimeMillis();
+                  if (!has(a, Manifest.permission.ACCESS_FINE_LOCATION)) {
+                      if (now - p.getLong("askedFine", 0) > 3 * 86400000L) {
+                          p.edit().putLong("askedFine", now).apply();
+                          a.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                                  Manifest.permission.ACCESS_COARSE_LOCATION}, 501);
+                      }
+                      return;
+                  }
+                  if (Build.VERSION.SDK_INT >= 29 && !has(a, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                          && now - p.getLong("askedBg", 0) > 3 * 86400000L) {
+                      p.edit().putLong("askedBg", now).apply();
+                      Toast.makeText(a, "🏥 Chrono sur place : choisis « Toujours autoriser » pour la position",
+                              Toast.LENGTH_LONG).show();
+                      a.requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 502);
+                  }
+                  register(a);
+              }
+
+              /** Pose (ou repose) les zones des 3 sites. Sans effet sans la permission de localisation. */
+              static void register(Context c) {
+                  if (!has(c, Manifest.permission.ACCESS_FINE_LOCATION)) return;
+                  List<Geofence> fences = new ArrayList<>();
+                  for (Object[] s : SITES) {
+                      fences.add(new Geofence.Builder()
+                              .setRequestId((String) s[0])
+                              .setCircularRegion((Double) s[2], (Double) s[3], (Float) s[4])
+                              .setExpirationDuration(Geofence.NEVER_EXPIRE)
+                              .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER | Geofence.GEOFENCE_TRANSITION_EXIT)
+                              .build());
+                  }
+                  GeofencingRequest req = new GeofencingRequest.Builder()
+                          .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+                          .addGeofences(fences)
+                          .build();
+                  int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+                  PendingIntent pi = PendingIntent.getBroadcast(c, 601, new Intent(c, PtmSiteReceiver.class), fl);
+                  try {
+                      LocationServices.getGeofencingClient(c).addGeofences(req, pi);
+                  } catch (SecurityException ignored) { }
+              }
+
+              /** Passage terminé : gardé dans l'historique (300 derniers). */
+              static void close(SharedPreferences p, String id, long start, long end) {
+                  String v = p.getString("visits", "");
+                  String add = id + ":" + start + ":" + end;
+                  v = v.isEmpty() ? add : v + "," + add;
+                  String[] all = v.split(",");
+                  if (all.length > 300) v = String.join(",", java.util.Arrays.copyOfRange(all, all.length - 300, all.length));
+                  p.edit().putString("visits", v).apply();
+              }
+
+              /** Pour l'appli : {"id","n","t"} du site en cours (ou "" si aucun) et les passages. */
+              static String stateJson(Context c) {
+                  SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  try {
+                      JSONObject o = new JSONObject();
+                      String site = p.getString("site", "");
+                      if (!site.isEmpty()) o.put("id", site).put("n", name(site)).put("t", p.getLong("siteStart", 0));
+                      o.put("visits", p.getString("visits", ""));
+                      return o.toString();
+                  } catch (Exception e) {
+                      return "{}";
+                  }
+              }
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/java/com/protimemanager/app/PtmSiteReceiver.java')"
+          cat > 'android/app/src/main/java/com/protimemanager/app/PtmSiteReceiver.java' <<'EOF_PTM'
+          package com.protimemanager.app;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+
+          import com.google.android.gms.location.Geofence;
+          import com.google.android.gms.location.GeofencingEvent;
+
+          import java.util.List;
+
+          /** Arrivée sur un site : le chrono démarre ; départ : il s'arrête et le passage est gardé. */
+          public class PtmSiteReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context c, Intent i) {
+                  GeofencingEvent e = GeofencingEvent.fromIntent(i);
+                  if (e == null || e.hasError()) return;
+                  List<Geofence> gs = e.getTriggeringGeofences();
+                  if (gs == null || gs.isEmpty()) return;
+                  String id = gs.get(0).getRequestId();
+                  int tr = e.getGeofenceTransition();
+                  long now = System.currentTimeMillis();
+                  SharedPreferences p = c.getSharedPreferences(PtmSites.PREFS, Context.MODE_PRIVATE);
+                  String cur = p.getString("site", "");
+                  if (tr == Geofence.GEOFENCE_TRANSITION_ENTER) {
+                      if (id.equals(cur)) return;
+                      if (!cur.isEmpty()) PtmSites.close(p, cur, p.getLong("siteStart", now), now);
+                      p.edit().putString("site", id).putLong("siteStart", now).apply();
+                  } else if (tr == Geofence.GEOFENCE_TRANSITION_EXIT) {
+                      if (!id.equals(cur)) return;
+                      PtmSites.close(p, id, p.getLong("siteStart", now), now);
+                      p.edit().remove("site").remove("siteStart").apply();
+                  } else return;
+                  PtmWidget.updateAll(c);
+              }
+          }
+          EOF_PTM
+          mkdir -p "$(dirname 'android/app/src/main/java/com/protimemanager/app/PtmBoot.java')"
+          cat > 'android/app/src/main/java/com/protimemanager/app/PtmBoot.java' <<'EOF_PTM'
+          package com.protimemanager.app;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+
+          /** Redémarrage du téléphone ou mise à jour de l'appli : les zones des hôpitaux sont reposées. */
+          public class PtmBoot extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context c, Intent i) {
+                  PtmSites.register(c);
               }
           }
           EOF_PTM
